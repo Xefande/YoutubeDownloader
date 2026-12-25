@@ -2,7 +2,7 @@
 
 # YouTube Downloader
 
-**1.5.1 · Windows x64** · Free and ad-free
+**1.5.2 · Windows x64** · Free and ad-free
 
 Save YouTube videos, individual audio tracks and subtitles. Paste several links into the desktop app, run one command or connect a local AI assistant. Public downloads work without signing in. Only save media you own or have permission to download.
 
@@ -10,12 +10,14 @@ Save YouTube videos, individual audio tracks and subtitles. Paste several links 
 
 ## Install or update
 
-1. Open **Releases**. Under **Assets** for version 1.5.1, choose **YouTube-Downloader-Setup.exe**. GitHub's automatic source archives are for developers. If only source archives are listed, the installer has not been published yet.
+1. Open **Releases**. Under **Assets** for version 1.5.2, choose **YouTube-Downloader-Setup.exe**. GitHub's automatic source archives are for developers. If only source archives are listed, the installer has not been published yet.
 2. Check the [SHA-256 digest](CHANGELOG.md) against `Get-FileHash .\YouTube-Downloader-Setup.exe -Algorithm SHA256` in PowerShell. The installer uses a self-signed Xefande certificate, so Windows may display a publisher warning. Only run a file you trust.
 3. Finish active downloads and close the app. Choose **Install** or **Update**, then **Open app**. You can update in place. The installer includes Python, yt-dlp, Deno and FFmpeg.
 4. **Paste links** takes one video per line. Use **Browse…** to pick a destination, **Check download** to see available quality and files, then **Download video**. **Open folder** takes you to the results.
 
-![YouTube Downloader 1.5.1 showing links, video and audio settings, subtitles and destination](docs/ui/v1.5.1.png)
+![YouTube Downloader 1.5.2 showing a download in progress and live Activity](docs/ui/v1.5.2.png)
+
+**Watch the download in real time.** The bar starts moving while the app checks the link. It shows bytes and a percentage when the size is known. **Activity** updates in place while the video and audio download, then shows when the app processes and saves the file.
 
 ## Choose what to save
 
@@ -25,7 +27,7 @@ Save YouTube videos, individual audio tracks and subtitles. Paste several links 
 - **Profile → + Add profile…** lets you save preferences under a name. Add extra languages in **Settings → Languages**. The `default` profile always runs without a linked account. Named profiles can optionally use an approved local YouTube session.
 - **Jobs & files** shows individual results. If a link or setting changes, run **Check download** again. Use **Update tools** to review tool updates after active jobs finish.
 
-Open **Guides** or press **F1** for offline help. [English user guide](docs/USER_GUIDE.md) · [Magyar útmutató](docs/USER_GUIDE_HU.md) · [Magyar kiadási jegyzet](docs/releases/v1.5.1_HU.md)
+Open **Guides** or press **F1** for offline help. [English user guide](docs/USER_GUIDE.md) · [Magyar útmutató](docs/USER_GUIDE_HU.md) · [Magyar kiadási jegyzet](docs/releases/v1.5.2_HU.md)
 
 ## Connect an assistant or another program
 

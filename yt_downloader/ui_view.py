@@ -6,6 +6,7 @@ This presentation base never imports the downloader or performs I/O.
 from __future__ import annotations
 
 import sys
+import time
 import tkinter as tk
 from pathlib import Path
 from tkinter import ttk
@@ -18,6 +19,52 @@ from .ui_help import install_tips
 
 MODE_VIDEO = "video"
 MODE_AUDIO = "audio"
+
+
+class TransferBar(ttk.Progressbar):
+    """Keep the actual byte fraction visible while a moving highlight signals activity."""
+
+    def __init__(self, parent):
+        super().__init__(parent, mode="determinate", style="Transfer.Horizontal.TProgressbar")
+        self.highlight = tk.Frame(self, bg="#B3FFF0", bd=0, takefocus=False)
+        self._pulse_timer = None
+
+    def show_transfer(self, percent):
+        if percent is None:
+            if str(self.cget("mode")) != "indeterminate":
+                self.stop()
+                self.configure(mode="indeterminate", value=0)
+                self.start(16)
+            return
+        if str(self.cget("mode")) != "determinate":
+            self.stop()
+        self.configure(mode="determinate", value=percent)
+        if self._pulse_timer is None:
+            self._pulse()
+
+    def _pulse(self):
+        # The highlight only runs across bytes already received. Never advance
+        # the numeric value on a timer or pretend a stalled download grew.
+        filled = int(self.winfo_width() * float(self.cget("value")) / 100)
+        width = min(34, filled // 3)
+        if width >= 2:
+            offset = int((time.monotonic() % 1.35) / 1.35 * (filled - width))
+            self.highlight.place(x=offset, y=1, width=width, relheight=1, height=-2)
+        else:
+            # At the first few bytes a full-width pulse would imply progress.
+            # Blink the leading edge until there is space for the highlight.
+            if time.monotonic() % 1 < .55:
+                self.highlight.place(x=0, y=1, width=4, relheight=1, height=-2)
+            else:
+                self.highlight.place_forget()
+        self._pulse_timer = self.after(40, self._pulse)
+
+    def stop(self):
+        if self._pulse_timer is not None:
+            self.after_cancel(self._pulse_timer)
+            self._pulse_timer = None
+        self.highlight.place_forget()
+        super().stop()
 
 
 class AppView(tk.Tk):
@@ -408,10 +455,10 @@ class AppView(tk.Tk):
             self._detail_width = max(140, event.width - self.lbl_status_badge.winfo_reqwidth() - 12)
             self.lbl_status_detail.configure(wraplength=self._detail_width)
         block.bind("<Configure>", reflow)
-        track = ttk.Frame(block, style="Subtle.TFrame", height=5)
+        track = ttk.Frame(block, style="Subtle.TFrame", height=10)
         track.grid(row=1, column=0, sticky="ew", columnspan=2, pady=(8, 10))
         track.pack_propagate(False)
-        self.progress = ttk.Progressbar(track, mode="determinate", style="Transfer.Horizontal.TProgressbar")
+        self.progress = TransferBar(track)
         self.progress.pack(fill="both", expand=True)
 
         actions = ttk.Frame(block, style="CardBody.TFrame")
@@ -453,6 +500,7 @@ class AppView(tk.Tk):
                                padx=9, pady=6, bd=0, highlightthickness=1, highlightbackground=COLORS["field"],
                                highlightcolor=COLORS["primary"], font=("Segoe UI", 10))
         self.txt_log.tag_configure("plan", foreground=COLORS["primary"], font=("Segoe UI", 10, "bold"))
+        self.txt_log.tag_configure("live", foreground=COLORS["primary"])
         self.txt_log.tag_configure("attention", foreground=COLORS["warning_text"])
         self.txt_log.grid(row=0, column=0, sticky="nsew")
         scr = ttk.Scrollbar(log_shell, orient="vertical", command=self.txt_log.yview)

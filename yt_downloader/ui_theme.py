@@ -281,7 +281,7 @@ def configure_styles(window) -> None:
     style.configure("Horizontal.TScrollbar", background=COLORS["surface_subtle"], troughcolor=COLORS["field"],
                     arrowcolor=COLORS["muted"], borderwidth=0, bordercolor=COLORS["field"],
                     lightcolor=COLORS["surface_subtle"], darkcolor=COLORS["surface_subtle"])
-    style.configure("Transfer.Horizontal.TProgressbar", thickness=5, borderwidth=0, relief="flat",
+    style.configure("Transfer.Horizontal.TProgressbar", thickness=10, borderwidth=0, relief="flat",
                     background=COLORS["primary"], troughcolor=COLORS["border"], bordercolor=COLORS["surface"],
                     lightcolor=COLORS["primary"], darkcolor=COLORS["primary"])
     window.option_add("*TCombobox*Listbox.font", ("Segoe UI", 10))

@@ -1,4 +1,4 @@
-# YouTube Downloader 1.5.1 for agents and Windows programs
+# YouTube Downloader 1.5.2 for agents and Windows programs
 
 Use the **CLI** when your program can launch a process per request. Use **MCP** when the host can keep a local subprocess alive and call its advertised tools. Both reach the same local application. The GUI is where the owner can review a link request. Public sources work as a guest.
 
@@ -25,7 +25,7 @@ New-Item -ItemType Directory -Force -Path $out | Out-Null
 ```
 
 
-The default installed program is `%LOCALAPPDATA%\YTDownloader\YTDownloader.exe`. Use the resulting full executable path as the host's command. Setup is a one-time installer. Point clients to the installed EXE. Starting the EXE without arguments opens the desktop app. A successful version check identifies `1.5.1`. The last two commands read capabilities and local profiles without contacting a media provider.
+The default installed program is `%LOCALAPPDATA%\YTDownloader\YTDownloader.exe`. Use the resulting full executable path as the host's command. Setup is a one-time installer. Point clients to the installed EXE. Starting the EXE without arguments opens the desktop app. A successful version check identifies `1.5.2`. The last two commands read capabilities and local profiles without contacting a media provider.
 
 **Before authorizing an agent**, decide where files can go, whether the agent may use a particular local profile, and whether it may change settings. Start with one output folder and guest access. Review host requests to run commands separately. An agent permitted to run arbitrary local commands can also invoke the CLI directly under your Windows identity.
 

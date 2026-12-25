@@ -117,7 +117,7 @@ def language_tag(language):
     return LANGS.get(base, base if len(base) == 3 else "und")
 
 
-def export(out, inputs, target, opts, check):
+def export(out, inputs, target, opts, check, progress=None):
     # Reuse an input index when a combined source supplies both picture and sound.
     paths = list(dict.fromkeys(inputs))
     args = ["-nostdin", "-v", "error", "-n", "-xerror"]
@@ -148,6 +148,8 @@ def export(out, inputs, target, opts, check):
             if key in opts:
                 args += [flag, str(opts[key]) + ("k" if flag == "-b:a" else "")]
     run("ffmpeg", [*args, str(target)], check)
+    if progress is not None:
+        progress(dict(phase="verifying"))
     streams = inspect(target, check)
     if len(streams) != len(out.tracks):
         raise AppError("VERIFICATION_FAILED", "Unexpected stream count.")

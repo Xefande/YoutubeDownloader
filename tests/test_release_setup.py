@@ -52,7 +52,7 @@ class OneClickTests(unittest.TestCase):
             internal.write_bytes(b"fixture")
             folder.mkdir()
             thumb = "A"*40
-            meta = dict(version="1.5.1", source_commit="d"*40, signing=dict(certificate_thumbprint=thumb))
+            meta = dict(version="1.5.2", source_commit="d"*40, signing=dict(certificate_thumbprint=thumb))
             def compile_fake(exe,*_):
                 exe.write_bytes(b"signed test")
             def sign(_, directory, *args):

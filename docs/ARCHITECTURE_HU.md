@@ -1,6 +1,6 @@
-# YouTube Downloader 1.5.1 architektúra
+# YouTube Downloader 1.5.2 architektúra
 
-## Az 1.5.1 közös műveletei
+## Az 1.5.2 közös műveletei
 
 A parancssori és az MCP-felület az alkalmazási szolgáltatásnak adja át a szerződés szerint ellenőrzött kérést. A Tk-ablak ugyanezt a profiltárat és fiókszolgáltatást használja. A helyi jóváhagyás a grafikus felülethez tartozik.
 
@@ -18,4 +18,4 @@ A tartós médiaopciók egyetlen forrása a `profiles.json`. A korábbi fájl mi
 
 A jóváhagyás beolvasáskor ellenőrzi a helyi fájl méretét és a YouTube-hatókört. A rendszer a védett rekordot a Windows-felhasználóhoz, az adatkönyvtárhoz, a stabil alkalmazáskönyvtárhoz és a telepítő által kezelt azonosítóhoz köti. A PyInstaller folyamatonkénti kibontási mappája nem része a kötésnek. A jogosultsági verzió külön változik a beállításfájl revíziójától. A kapcsolt feladat a munkamenet beolvasása és a végső közzététel előtt ismét ellenőrzi a hozzáférést. A leválasztás ugyanazzal a zárral kerül sorra, mint a végleges közzététel.
 
-Az 1.5.1 működését a [technikai útmutató](TECHNICAL_GUIDE.md) és a [magyar kiadási jegyzet](releases/v1.5.1_HU.md) ismerteti. A letöltési folyamat korábbi változásait az [1.5.0 architektúra-vizsgálata](REFACTOR_AUDIT_1.5.0_HU.md) foglalja össze.
+Az 1.5.2 működését a [technikai útmutató](TECHNICAL_GUIDE.md) és a [magyar kiadási jegyzet](releases/v1.5.2_HU.md) ismerteti. A letöltési folyamat korábbi változásait az [1.5.0 architektúra-vizsgálata](REFACTOR_AUDIT_1.5.0_HU.md) foglalja össze.

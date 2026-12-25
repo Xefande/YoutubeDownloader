@@ -35,16 +35,16 @@ class Smoke151(unittest.TestCase):
         path = self.root / smoke.PREVIOUS_NAME
         path.write_bytes(b'wrong')
         with self.assertRaisesRegex(ValueError, 'predecessor'):
-            smoke._unpack(path, self.root, '1.5.0', smoke.PREVIOUS_SHA256)
+            smoke._unpack(path, self.root, '1.5.1', smoke.PREVIOUS_SHA256)
         with self.assertRaisesRegex(ValueError, 'archive'):
-            smoke._unpack(path, self.root, '1.5.1')
+            smoke._unpack(path, self.root, '1.5.2')
         for member in ('../escape', 'app/Vault/profile', 'app/profiles.json', 'app/../install.ps1'):
             with zipfile.ZipFile(path, 'w') as archive:
                 archive.writestr(path.stem + '/release.json', json.dumps(dict(
-                    version='1.5.0', source_dirty=False, source_commit='a' * 40)))
+                    version='1.5.1', source_dirty=False, source_commit='a' * 40)))
                 archive.writestr(path.stem + '/' + member, 'junk')
             with self.assertRaises(ValueError):
-                smoke._unpack(path, self.root, '1.5.0')
+                smoke._unpack(path, self.root, '1.5.1')
             self.assertFalse((self.root / path.stem).exists())
 
     @unittest.skipUnless(os.name == 'nt', 'Windows subprocess check')

@@ -1,7 +1,7 @@
-YouTube Downloader 1.5.1 - Windows x64
+YouTube Downloader 1.5.2 - Windows x64
 =====================================
 Window title: Xefande's Vod Downloader
-Displayed version: 1.5.1. Numeric Windows file/product version: 1.5.1.0.
+Displayed version: 1.5.2. Numeric Windows file/product version: 1.5.2.0.
 
 Install or upgrade
 For normal installation, open YouTube-Downloader-Setup.exe and select Install

@@ -413,10 +413,12 @@ class App(Profiles, Media, Automation, AppView):
         if not self.downloading or self.cancel_event.is_set() or (self.job and not self.own_job):
             return
         self.cancel_event.set()
+        self.progress.show_transfer(None)
+        self._log("Stopping at the next safe point…")
         if self.job and self.own_job:
             self.send_cancel()
         self.btn_cancel.configure(state="disabled")
-        self._set_status("warning", "Stopping", "Stopping at the next safe point; network or conversion work may take a moment.")
+        self._set_status("warning", "Stopping", "Waiting for a safe stopping point…")
 
 
     def _collect_cfg_from_ui(self) -> AppConfig:
@@ -518,7 +520,7 @@ class App(Profiles, Media, Automation, AppView):
         except ValueError as exc:
             self._set_status("error", "Check settings", str(exc))
             return
-        if "subtitles" in args:
+        if args.get("subtitles"):
             self._log("Subtitles: " + ", ".join(SUB_LANG_SHORT_LABELS.get(code, code)
                                                for code in args["subtitles"]))
         self.submit(op, args)

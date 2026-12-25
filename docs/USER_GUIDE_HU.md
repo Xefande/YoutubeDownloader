@@ -9,6 +9,8 @@
 3. A **Check download** gombbal előre ellenőrizheted az elérhető felbontást, a fájltípusokat és a hiányzó sávokat. Ilyenkor a program még nem ment médiafájlt. Ha másik linket vagy beállítást választasz, a korábbi tervet a **Previous download plan** felirat jelöli. A **Check download** ismételt megnyomásával kérhetsz új tervet. A gombok fölé vitt egérmutató rövid magyarázatot jelenít meg.
 4. Indítsd el a mentést a **Download video** gombbal. Az **Open folder** megnyitja a célmappát. A **Jobs & files** ablakban tételenként ellenőrizheted az eredményt. Megszakításkor (**Cancel**) a már elkészült fájlok megmaradnak.
 
+A sáv a letöltés indításakor rögtön mozog. Ha ismert az aktuális kimenethez szükséges adatmennyiség, a program együtt számolja a kép és a hang letöltött bájtjait. Előkészítéskor, átalakításkor vagy ismeretlen méretnél mozgó jelzés látszik százalék nélkül. Az **Activity** az aktuális sort frissíti, a végeredményt a **Jobs & files** mutatja.
+
 ## Hang, néma videó vagy felirat mentése
 
 - **Audio only**. Az **Audio format** mezőben válassz hangformátumot, például MP3-at. Az **Audio track** mezőben nyelvet választhatsz. Egy konkrét hangsávhoz egyetlen címet adj meg. A **Scan tracks** listájában jelölj ki egy sort, majd kattints a **Use track** és a **Download audio** gombra.

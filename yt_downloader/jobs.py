@@ -381,6 +381,7 @@ def _run_job(app, jid, token, payload):
     items = []
     completed = {}
     last = 0
+    previous = None
     idx = None
 
     def send(state="running", progress=None, error=None, changed=False):
@@ -390,9 +391,12 @@ def _run_job(app, jid, token, payload):
         db.save(jid, token, data, payload if changed else None)
 
     def progress(event):
-        nonlocal last
-        if time.monotonic() - last >= .35:
-            last = time.monotonic()
+        nonlocal last, previous
+        now = time.monotonic()
+        current = (idx, event.get("phase", "fetching"), event.get("downloaded_bytes") is not None)
+        if current != previous or event.get("finished") or now - last >= .35:
+            previous = current
+            last = now
             send(progress=progress_snapshot(idx, event))
 
     send()

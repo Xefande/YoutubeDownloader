@@ -9,7 +9,7 @@ from scripts.windows_smoke import PREVIOUS_SHA256
 CHECKS = frozenset("""
     offline_video_only offline_multitrack bundled_tools deno_eval offline_audio_video
     mp3_conversion download_archive_replay full_tk_application install_from_zip
-    upgrade_preserves_settings uninstall_preserves_media upgrade_from_150
+    upgrade_preserves_settings uninstall_preserves_media upgrade_from_151
     repair_preserves_profiles reinstall_preserves_profiles archive_preserved
     cli_json mcp_legacy_stdio mcp_stateless_stdio mcp_eof gui_save_reload_default gui_independent_windows
 """.split())
@@ -36,7 +36,7 @@ def check_smoke(folder: Path, metadata: dict, state: dict, version: str):
     expected = dict(version=version, source_commit=state["source_commit"],
                     archive_sha256=sha256(folder.parent / (folder.name + ".zip")),
                     installed_exe_sha256=sha256(folder / "app" / "YTDownloader.exe"),
-                    previous_archive_sha256=PREVIOUS_SHA256, previous_version="1.5.0")
+                    previous_archive_sha256=PREVIOUS_SHA256, previous_version="1.5.1")
     checks = data.get("checks")
     if (any(data.get(k) != v for k, v in expected.items()) or
             not re.fullmatch("[0-9a-f]{64}", str(data.get("previous_exe_sha256"))) or

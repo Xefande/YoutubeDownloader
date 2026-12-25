@@ -12,7 +12,7 @@ from .media_export import repair_source
 from .media_export import (
     destination, export, export_key, find_export, preflight, publish, verify_artifacts,
 )
-from .media_probe import engine, estimate, expand_urls, fetch, metadata, probe
+from .media_probe import engine, estimate, expand_urls, fetch, metadata, probe, source_key
 from .media_select import catalog, make_plan
 
 __all__ = ["probe", "expand_urls", "download_one", "verify_artifacts"]
@@ -52,7 +52,40 @@ def mark_missing(plan, track, err):
     plan.warnings.append(f"{track.kind}: {err.code}")
 
 
-def execute(ydl, info, plan, opts, scope, item, check):
+class OutputProgress:
+    """Combine real transfer counts for the separate sources of one output."""
+
+    def __init__(self, emit):
+        self.emit = emit
+        self.completed = 0
+        self.remaining = {}
+        self.current_size = None
+
+    def begin(self, tracks, restored, sources):
+        self.completed = 0
+        self.remaining = {source_key(t): t.fmt.get("filesize") for t in tracks
+                          if t.ref not in restored and source_key(t) not in sources}
+
+    def select(self, track):
+        self.current_size = self.remaining.pop(source_key(track), None)
+
+    def __call__(self, event):
+        if event.get("phase") != "fetching":
+            self.emit(event)
+            return
+        done = event.get("downloaded_bytes")
+        sizes = [event.get("total_bytes") or self.current_size, *self.remaining.values()]
+        total = None
+        if all(type(n) in (int, float) and n > 0 for n in sizes):
+            total = self.completed + sum(sizes)
+        if type(done) in (int, float) and done >= 0:
+            done += self.completed
+        else:
+            done = self.completed or None
+        self.emit(dict(event, downloaded_bytes=done, total_bytes=total))
+
+
+def execute(ydl, info, plan, opts, scope, item, check, progress):
     guard = opts.get("_guard", nullcontext)
     cache = Path(opts.get("_cache_dir") or Path(opts["output"]) / ".yt-export-151")
     policy = opts.get("on_exists", "reuse")
@@ -74,6 +107,8 @@ def execute(ydl, info, plan, opts, scope, item, check):
             key = export_key(target, scope, out, opts)
             try:
                 if policy == "reuse":
+                    if target.exists():
+                        progress(dict(phase="verifying"))
                     row = find_export(cache, key, target, out, check)
                     if row:
                         rows.append(row)
@@ -87,6 +122,7 @@ def execute(ydl, info, plan, opts, scope, item, check):
                 restore = repair_source(cache, target, out, opts, scope, check) if policy == "reuse" else {}
                 inputs = []
                 available = []
+                progress.begin(out.tracks, restore, sources)
                 for current in out.tracks:
                     try:
                         if current.ref in restore:
@@ -94,7 +130,11 @@ def execute(ydl, info, plan, opts, scope, item, check):
                             current = replace(current, stream=channel)
                             inputs.append(source)
                         else:
+                            cached = source_key(current) in sources
+                            progress.select(current)
                             inputs.append(fetch(ydl, info, current, work, sources, check))
+                            if not cached:
+                                progress.completed += inputs[-1].stat().st_size
                         available.append(current)
                     except AppError as err:
                         if out.kind != "video" or current.kind == "video" or err.code in (
@@ -117,7 +157,9 @@ def execute(ydl, info, plan, opts, scope, item, check):
                             continue
                 current = out.tracks[0]
                 tmp = work / f"export-{n}.{out.ext}"
-                measured = export(out, inputs, tmp, opts, check)
+                progress(dict(phase="converting"))
+                measured = export(out, inputs, tmp, opts, check, progress)
+                progress(dict(phase="publishing"))
                 row = publish(cache, key, tmp, target, out, measured, policy, guard, check)
                 rows.append(row)
                 if row.get("journal_pending"):
@@ -148,6 +190,7 @@ def execute(ydl, info, plan, opts, scope, item, check):
 
 def download_one(url, index, options, session, scope, check, progress):
     check()
+    progress = OutputProgress(progress)
     with engine(options, session, check, progress) as ydl:
         info = metadata(ydl, url, check)
         item = failed_item(index, url, options, AppError("INTERNAL"))
@@ -157,6 +200,7 @@ def download_one(url, index, options, session, scope, check, progress):
             if day < options["after"].replace("-", ""):
                 item.update(status="skipped", warnings=["BEFORE_DATE" if day else "UNKNOWN_DATE"])
                 return item
+        progress(dict(phase="planning"))
         plan = make_plan(catalog(info, scope), options)
         item.update(requested_quality=plan.requested, selected_quality=plan.selected, tried_qualities=plan.tried,
                     fallback_reason=plan.reason, warnings=plan.warnings)
@@ -165,6 +209,6 @@ def download_one(url, index, options, session, scope, check, progress):
             item.update(status="planned", plan=preview(plan))
             return item
         try:
-            return execute(ydl, info, plan, options, scope, item, check)
+            return execute(ydl, info, plan, options, scope, item, check, progress)
         except OSError:
             raise AppError("OUTPUT_ERROR") from None

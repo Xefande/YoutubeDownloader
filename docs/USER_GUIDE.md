@@ -9,6 +9,8 @@
 3. Click **Check download** to see the available resolution, file types and any missing tracks. No media is saved. If you change the links or settings, **Previous download plan** marks the earlier result. Click **Check download** again to refresh it. Hover over a control for help.
 4. Click **Download video**. **Open folder** takes you to the destination. **Jobs & files** lets you check each result. If you click **Cancel**, completed files stay in the destination folder.
 
+The progress bar moves as soon as a download starts. When the source size is known, it shows the bytes transferred for the current output, including separate video and audio streams. During preparation, conversion or an unknown-length transfer the moving indicator shows activity without guessing a percentage. **Activity** updates the current line as the job runs. **Jobs & files** shows the final result.
+
 ## Choose what to keep
 
 - **Audio only**. Choose an **Audio format** such as MP3. Choose a language under **Audio track** or use **Scan tracks** for one link. Select a single row and click **Use track**. Finish with **Download audio**.

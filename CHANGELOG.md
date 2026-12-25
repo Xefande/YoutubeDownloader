@@ -1,5 +1,23 @@
 # Changelog
 
+## 1.5.2 - Windows x64
+
+### Live download progress
+
+- The progress bar starts moving as soon as you start a download. It stays active while the app checks links, processes files and verifies the result.
+- When the size is known, the bar shows the percentage and bytes transferred for the current output. Video and audio count together, so starting the audio track no longer resets the percentage.
+- **Activity** shows the current item, stage and elapsed time. It refreshes the active line in place and tells you when the file is saved.
+
+### Install or update
+
+Close the app and run **YouTube-Downloader-Setup.exe**. You can update directly from 1.5.1 and keep your profiles, settings and downloads. The installer uses a self-signed Xefande certificate. Windows may display a publisher warning.
+
+**Windows x64** · 190,885,472 bytes
+
+**Installer SHA-256** `486d8097457baa32e896b6eb06b7f2f315b0e80826bbea9b260d5012bff4baa1`
+
+To verify the download, run `Get-FileHash .\YouTube-Downloader-Setup.exe -Algorithm SHA256` in PowerShell and compare the result with the digest above.
+
 ## 1.5.1 - Windows x64
 
 This update combines the 1.5.0 download and tool management changes with the new 1.5.1 interface and automation features. It replaces the multi-file installation process with a single installer.

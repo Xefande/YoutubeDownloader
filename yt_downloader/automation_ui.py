@@ -4,6 +4,7 @@ from __future__ import annotations
 import json
 import queue
 import threading
+import time
 import tkinter as tk
 from pathlib import Path
 from tkinter import messagebox, ttk
@@ -61,17 +62,28 @@ def plan_lines(item):
 
 def progress_detail(progress, total_items):
     phase = progress.get("phase", "")
-    parts = [phase.capitalize()] if phase else []
+    descriptions = {"validating": "Checking settings…", "probing": "Finding available tracks…",
+                    "planning": "Choosing formats…", "fetching": "Connecting to media…",
+                    "converting": "Preparing media…", "verifying": "Checking the file…",
+                    "publishing": "Writing the final file…"}
+    parts = []
     index = progress.get("index")
     if index is not None and total_items and total_items > 1:
         parts.append(f"Item {index+1} of {total_items}")
     done, total = progress.get("downloaded_bytes"), progress.get("total_bytes")
     percent = None
-    if done is not None:
+    if done is None:
+        if phase in descriptions:
+            parts.append(descriptions[phase])
+    else:
         if total and total > 0:
             percent = min(100.0, 100.0 * done / total)
-            parts.append(f"{percent:.0f}%")
-        parts.append(f"{done / 1048576:.1f} MiB" if done >= 1048576 else f"{done:,} bytes")
+            parts.append(f"{int(percent)}%")
+
+        def size(n):
+            return f"{n / 1048576:.1f} MiB" if n >= 1048576 else f"{n:,} bytes"
+
+        parts.append(f"{size(done)} / {size(total)}" if total else size(done))
     return " · ".join(parts), percent
 
 
@@ -123,6 +135,8 @@ class Automation:
             self._set_status("ready", "Changed", "Check again to refresh the plan.")
 
     def init_automation(self):
+        self._activity_key = None
+        self._activity_since = 0.0
         self.mailbox = queue.SimpleQueue()
         self.view_epoch = 0
         self.checking_identity = False
@@ -318,16 +332,18 @@ class Automation:
         self.results.clear()
         self.job_scope = self.access()
         self.checking_download = bool(args.get("dry_run"))
+        self._activity_key = None
         self.open_after = self.var_open_folder.get() and not args.get("dry_run")
         self._set_busy(True, refresh_status=False)
-        self.progress.configure(mode="indeterminate", value=0)
-        self.progress.start(12)
+        self.progress.show_transfer(None)
         self.activity_heading.configure(text="Download plan" if self.checking_download else "Activity")
         if self.checking_download:
             self._set_status("running", "Checking", "Looking up formats and tracks…")
             self._log("Checking YouTube for available formats and tracks. No media will be saved.")
         else:
             self._set_status("running", "Starting", "Preparing your download…")
+            count = len(args.get("urls") or [])
+            self._log(f"Starting download  ·  {count} links" if count else "Starting download…", "plan")
         self.call(op, args, self.observe)
 
     def cancel_job_timer(self):
@@ -343,7 +359,60 @@ class Automation:
             if epoch == self.view_epoch:
                 self.follow(job)
 
-        self.job_timer = self.after(500, poll)
+        self.job_timer = self.after(350, poll)
+
+    def _show_progress(self, result):
+        progress = result.get("progress") or {}
+        phase = progress.get("phase")
+        index = progress.get("index")
+        summary = result.get("summary") or {}
+        detail, percent = progress_detail(progress, summary.get("total"))
+        if self.cancel_event.is_set() or result["status"] == "cancel_requested":
+            self.progress.show_transfer(None)
+            self._set_status("warning", "Stopping", "Waiting for a safe stopping point…")
+            return
+        self.progress.show_transfer(percent)
+        if self.checking_download:
+            self._set_status("running", "Checking", detail or "Looking up formats and tracks…")
+            return
+
+        label = {"validating": "Preparing", "probing": "Checking", "planning": "Selecting",
+                 "fetching": "Downloading", "converting": "Processing",
+                 "verifying": "Verifying", "publishing": "Saving"}.get(phase, "Starting")
+        if not detail:
+            detail = "Connecting to the download service…" if result["status"] == "queued" else "Preparing your download…"
+        # Labels in the narrow destination card stay short. Activity keeps
+        # one live line per phase even when the transfer has no known size.
+        key = (self.job, index, phase or result["status"])
+        now = time.monotonic()
+        if self._activity_key != key:
+            self._activity_since = now
+        elapsed = int(now - self._activity_since)
+        self._set_status("running", label, detail)
+        line = f"{label}  ·  {detail}"
+        if elapsed:
+            line += f"  ·  {elapsed // 60}:{elapsed % 60:02d} elapsed"
+        self._live_activity(key, line)
+
+    def _live_activity(self, key, line):
+        log = self.txt_log
+        # Replace only our own last line. An intervening warning, a cleared
+        # log or a new phase must never be overwritten by a progress tick.
+        if self._activity_key == key and log.tag_ranges("live"):
+            start, end = log.tag_ranges("live")[-2:]
+            if log.compare(end, "==", "end-1c"):
+                if log.get(start, end) == line + "\n":
+                    return
+                follow = log.yview()[1] >= .99
+                log.configure(state="normal")
+                log.replace(start, end, line + "\n", ("live",))
+                if follow:
+                    log.see("end")
+                log.configure(state="disabled")
+                return
+        log.tag_remove("live", "1.0", "end")
+        self._activity_key = key
+        self._log(line, "live")
 
     def observe(self, result):
         self.cancel_job_timer()
@@ -354,18 +423,7 @@ class Automation:
             follow = result["next"]["arguments"]
             self.job_scope = {k: v for k, v in follow.items()
                               if k in ("profile", "guest", "require_account", "account_revision")}
-            progress = result.get("progress") or {}
-            detail, percent = progress_detail(progress, (result.get("summary") or {}).get("total"))
-            if percent is not None:
-                self.progress.stop()
-                self.progress.configure(mode="determinate", value=percent)
-            elif str(self.progress.cget("mode")) != "indeterminate":
-                self.progress.configure(mode="indeterminate", value=0)
-                self.progress.start(12)
-            if self.checking_download:
-                self._set_status("running", "Checking", detail or "Looking up formats and tracks…")
-            else:
-                self._set_status("running", status.replace("_", " ").title(), detail or "Preparing the download…")
+            self._show_progress(result)
             if self.cancel_event.is_set() and self.own_job and not self.cancel_sent:
                 self.send_cancel()
             self.schedule_follow()
@@ -373,6 +431,8 @@ class Automation:
         if status in ("queued", "running", "cancelling") and self.job:
             self.schedule_follow()
             return
+        self._activity_key = None
+        self.txt_log.tag_remove("live", "1.0", "end")
         self.results.extend(result.get("items") or [])
         cursor = (result.get("page") or {}).get("next_cursor")
         if cursor:
@@ -450,7 +510,7 @@ class Automation:
 
     def follow(self, job):
         if not self._is_destroying and self.job == job and self.downloading:
-            self.call("job_status", dict(self.job_scope, job_id=job, wait_seconds=1), self.observe)
+            self.call("job_status", dict(self.job_scope, job_id=job, wait_seconds=0), self.observe)
 
     def send_cancel(self):
         self.cancel_sent = True
@@ -527,6 +587,9 @@ class Automation:
                 self.downloading = True
                 self.cancel_event.clear()
                 self.job = job
+                self._activity_key = None
+                self.progress.show_transfer(None)
+                self._set_status("running", "Watching", "Reading download progress…")
                 self.job_scope = self.access()
                 self.results.clear()
                 self.own_job = False

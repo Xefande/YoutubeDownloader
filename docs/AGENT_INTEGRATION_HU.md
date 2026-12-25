@@ -1,4 +1,4 @@
-# YouTube Downloader 1.5.1 – AI-ügynökök és külső programok csatlakoztatása
+# YouTube Downloader 1.5.2 – AI-ügynökök és külső programok csatlakoztatása
 
 [English guide](AGENT_INTEGRATION.md) · [Kliensminta](../examples/agent-stdio.json) · [Műveletek](#operations) · [Hibák](#errors)
 
@@ -25,7 +25,7 @@ New-Item -ItemType Directory -Force -Path $out | Out-Null
 ```
 
 
-A telepített program alapértelmezett helye `%LOCALAPPDATA%\YTDownloader\YTDownloader.exe`. Az ügynök indítóparancsához az itt kapott teljes EXE-út kell. Kapcsolók nélkül a grafikus ablak indul. A verziókérésnél az `1.5.1` értéket keresd. A másik két kérés helyben olvassa ki a képességeket és a profilokat.
+A telepített program alapértelmezett helye `%LOCALAPPDATA%\YTDownloader\YTDownloader.exe`. Az ügynök indítóparancsához az itt kapott teljes EXE-út kell. Kapcsolók nélkül a grafikus ablak indul. A verziókérésnél az `1.5.2` értéket keresd. A másik két kérés helyben olvassa ki a képességeket és a profilokat.
 
 Az első kapcsolódáshoz elég egy jóváhagyott mappa és az öt alapművelet. A gazdagépben külön ellenőrizd, milyen parancsokat indíthat az ügynök. Aki tetszőleges helyi programot futtathat, a CLI-t is közvetlenül eléri a Windows-felhasználó jogaival.
 

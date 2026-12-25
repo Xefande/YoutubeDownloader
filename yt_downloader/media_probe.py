@@ -103,7 +103,8 @@ def engine(opts, session, check, progress, playlist=False):
 
     def hook(event):
         check()
-        progress(dict(downloaded_bytes=event.get("downloaded_bytes") or 0,
+        progress(dict(phase="fetching", finished=event.get("status") == "finished",
+                      downloaded_bytes=event.get("downloaded_bytes"),
                       total_bytes=event.get("total_bytes") or event.get("total_bytes_estimate")))
 
     deno = app_paths.get_tool_path("deno")
@@ -136,6 +137,7 @@ def engine(opts, session, check, progress, playlist=False):
         def dl(self, name, info, *args, **kwargs):
             if session is not None and info.get("protocol", "https") not in ("https", "http_dash_segments"):
                 raise AppError("FORMAT_UNAVAILABLE", "Choose a direct HTTPS or DASH track for this profile.")
+            progress(dict(phase="fetching", total_bytes=info.get("filesize")))
             return super().dl(name, info, *args, **kwargs)
 
     try:
@@ -206,9 +208,13 @@ def probe(options, session, scope):
                     access_mode="linked" if session is not None else "guest")
 
 
+def source_key(track):
+    return track.ref if track.kind == "subtitle" else track.fmt["format_id"]
+
+
 def fetch(ydl, info, track, work, sources, check):
     fmt = track.fmt
-    key = track.ref if track.kind == "subtitle" else fmt["format_id"]
+    key = source_key(track)
     if key in sources:
         return sources[key]
     check()

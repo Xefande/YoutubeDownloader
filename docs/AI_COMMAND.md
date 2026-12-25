@@ -1,6 +1,6 @@
 # AI command for YouTube Downloader
 
-**Give this file to your assistant with a task.** Attach it or paste the entire text. It works as a standalone reference for the Windows app, version 1.5.1, API 1.0. It contains no user settings. A chat attachment by itself gives the assistant no access to your computer.
+**Give this file to your assistant with a task.** Attach it or paste the entire text. It works as a standalone reference for the Windows app, version 1.5.2, API 1.0. It contains no user settings. A chat attachment by itself gives the assistant no access to your computer.
 
 Example task to send with this file
 

@@ -1,4 +1,4 @@
-# YouTube Downloader 1.5.1 technical guide
+# YouTube Downloader 1.5.2 technical guide
 
 This guide is for programmers integrating or maintaining the Windows application. The public automation interface is API 1.0. Use the CLI for individual processes or MCP for a persistent local connection. Both can run without opening the desktop window. The application does not require a model or an AI account.
 

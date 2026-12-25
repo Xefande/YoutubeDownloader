@@ -12,9 +12,9 @@ import tempfile
 import threading
 import zipfile
 
-PREVIOUS_SHA256 = 'e9534be05f6d5375fe164223816ff9abc4cc355cdb93aaa81c2f9944c50a6bd8'
-PREVIOUS_NAME = 'YouTube-Downloader-v1.5.0-win64.zip'
-PREVIOUS = Path(__file__).resolve().parents[1] / '_release' / 'v1.5.0' / PREVIOUS_NAME
+PREVIOUS_SHA256 = '2a4cb39ff7a8180e4a5b46e5f87a6416a2a3e3e54f3526414eb41972fd4e1f24'
+PREVIOUS_NAME = 'YouTube-Downloader-v1.5.1-win64.zip'
+PREVIOUS = Path(__file__).resolve().parents[1] / '_release' / 'v1.5.1' / PREVIOUS_NAME
 
 
 def _digest(path):
@@ -23,7 +23,7 @@ def _digest(path):
 
 
 def _unpack(archive, root, version, expected=None):
-    if archive.name != PREVIOUS_NAME.replace('1.5.0',version) or archive.is_symlink():
+    if archive.name != PREVIOUS_NAME.replace('1.5.1',version) or archive.is_symlink():
         raise ValueError('Wrong release archive.')
     with archive.open('rb') as stream:
         digest = hashlib.file_digest(stream, 'sha256').hexdigest()
@@ -139,11 +139,11 @@ def _environment(root, local):
 
 
 def smoke_archived_install(archive: Path, version: str) -> dict:
-    if version != '1.5.1':
-        raise ValueError('Use the 1.5.1 candidate.')
+    if version != '1.5.2':
+        raise ValueError('Use the 1.5.2 candidate.')
     with tempfile.TemporaryDirectory(prefix='yt-release-smoke-') as tmp:
         root = Path(tmp)
-        previous, old_hash, old_commit = _unpack(PREVIOUS, root, '1.5.0', PREVIOUS_SHA256)
+        previous, old_hash, old_commit = _unpack(PREVIOUS, root, '1.5.1', PREVIOUS_SHA256)
         package, digest, commit = _unpack(archive, root, version)
         if old_hash == digest or commit == old_commit:
             raise ValueError('The upgrade must use two distinct releases.')
@@ -163,11 +163,11 @@ def smoke_archived_install(archive: Path, version: str) -> dict:
             if mode == 'Install' and _digest(source / 'app' / exe.name) != _digest(exe):
                 raise ValueError('The installed executable differs from the payload.')
 
-        def version_check():
-            if _cli(exe, env, root, '--version')['version'] != version:
+        def version_check(expected=version):
+            if _cli(exe, env, root, '--version')['version'] != expected:
                 raise ValueError('Wrong installed version.')
 
-        # Clean install and removal before a separate, real 1.5.0 upgrade.
+        # Clean install and removal before a separate, real 1.5.1 upgrade.
         installer('Install')
         version_check()
         installer('Uninstall')
@@ -181,6 +181,7 @@ def smoke_archived_install(archive: Path, version: str) -> dict:
         settings = target / 'vod_downloader.config.json'
         marker = target / marker.name
         installer('Install', previous)
+        version_check('1.5.1')
         old_exe_hash = _digest(exe)
         config = json.loads(settings.read_text(encoding='utf-8-sig'))
         config.update(out_dir='my media', retries=0)
@@ -238,9 +239,9 @@ def smoke_archived_install(archive: Path, version: str) -> dict:
         if exe.exists() or marker.exists():
             raise ValueError('Reinstallation cleanup failed.')
         report['checks'].extend(['install_from_zip', 'upgrade_preserves_settings', 'uninstall_preserves_media',
-                                 'upgrade_from_150', 'repair_preserves_profiles', 'reinstall_preserves_profiles',
+                                 'upgrade_from_151', 'repair_preserves_profiles', 'reinstall_preserves_profiles',
                                  'archive_preserved', 'cli_json', 'mcp_legacy_stdio', 'mcp_stateless_stdio', 'mcp_eof'])
-        report.update(previous_version='1.5.0', previous_archive_sha256=old_hash,
+        report.update(previous_version='1.5.1', previous_archive_sha256=old_hash,
                       previous_exe_sha256=old_exe_hash, installed_exe_sha256=exe_hash,
                       source_commit=commit, archive_sha256=digest)
         return report
