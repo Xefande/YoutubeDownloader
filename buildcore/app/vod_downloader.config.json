@@ -17,5 +17,6 @@
   "fragment_retries": 10,
   "folder_template": "%(upload_date>%Y-%m-%d)s+%(title).120B",
   "file_template": "%(id)s.%(ext)s",
-  "merge_output_format": "mp4"
+  "merge_output_format": "mp4",
+  "gui_first_run": true
 }

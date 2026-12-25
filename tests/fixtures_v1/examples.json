@@ -1,0 +1,677 @@
+{
+  "by_id": {
+    "schema_version": "1.0",
+    "operation": "download",
+    "job_id": "job_01JK2VZ0",
+    "status": "completed",
+    "exit_code": 0,
+    "error": null,
+    "warnings": [],
+    "next": null,
+    "dry_run": false,
+    "summary": {
+      "total": 1,
+      "completed": 1,
+      "reused": 0,
+      "planned": 0,
+      "skipped": 0,
+      "failed": 0,
+      "partial": 0,
+      "cancelled": 0
+    },
+    "items": [
+      {
+        "index": 0,
+        "input_index": 0,
+        "video_id": "YE7VzlLtp-4",
+        "status": "completed",
+        "mode": "video",
+        "requested_quality": null,
+        "selected_quality": "1440p",
+        "tried_qualities": [],
+        "fallback_reason": null,
+        "file_path": "D:\\DL\\Demo\\YE7VzlLtp-4.multilingual.mkv",
+        "size_bytes": 29508000,
+        "width": 2560,
+        "height": 1440,
+        "resolution": "2560x1440",
+        "has_video": true,
+        "has_audio": true,
+        "audio_language": "hu",
+        "subtitles": [
+          {
+            "language": "hu",
+            "source": "manual",
+            "file_path": "D:\\DL\\Demo\\YE7VzlLtp-4.multilingual.mkv",
+            "embedded": true,
+            "track_id": "s_hu"
+          },
+          {
+            "language": "en",
+            "source": "automatic",
+            "file_path": "D:\\DL\\Demo\\YE7VzlLtp-4.multilingual.mkv",
+            "embedded": true,
+            "track_id": "s_en_auto"
+          }
+        ],
+        "warnings": [],
+        "error": null,
+        "artifacts": [
+          {
+            "kind": "video",
+            "file_path": "D:\\DL\\Demo\\YE7VzlLtp-4.multilingual.mkv",
+            "size_bytes": 29508000,
+            "streams": [
+              {
+                "index": 0,
+                "type": "video",
+                "codec": "h264",
+                "track_id": "v_main",
+                "language": null,
+                "role": null,
+                "default": false
+              },
+              {
+                "index": 1,
+                "type": "audio",
+                "codec": "aac",
+                "track_id": "a_hu_main",
+                "language": "hu",
+                "role": "original",
+                "default": true
+              },
+              {
+                "index": 2,
+                "type": "audio",
+                "codec": "aac",
+                "track_id": "a_en",
+                "language": "en",
+                "role": "dubbed",
+                "default": false
+              },
+              {
+                "index": 3,
+                "type": "audio",
+                "codec": "aac",
+                "track_id": "a_hu_comm",
+                "language": "hu",
+                "role": "commentary",
+                "default": false
+              },
+              {
+                "index": 4,
+                "type": "subtitle",
+                "codec": "subrip",
+                "track_id": "s_hu",
+                "language": "hu",
+                "role": "manual",
+                "default": true
+              },
+              {
+                "index": 5,
+                "type": "subtitle",
+                "codec": "subrip",
+                "track_id": "s_en_auto",
+                "language": "en",
+                "role": "automatic",
+                "default": false
+              }
+            ]
+          }
+        ]
+      }
+    ]
+  },
+  "commentary": {
+    "schema_version": "1.0",
+    "operation": "download",
+    "job_id": "job_01JK2VZ1",
+    "status": "completed",
+    "exit_code": 0,
+    "error": null,
+    "warnings": [],
+    "next": null,
+    "dry_run": false,
+    "summary": {
+      "total": 1,
+      "completed": 1,
+      "reused": 0,
+      "planned": 0,
+      "skipped": 0,
+      "failed": 0,
+      "partial": 0,
+      "cancelled": 0
+    },
+    "items": [
+      {
+        "index": 0,
+        "input_index": 0,
+        "video_id": "YE7VzlLtp-4",
+        "status": "completed",
+        "mode": "m4a",
+        "requested_quality": null,
+        "selected_quality": null,
+        "tried_qualities": [],
+        "fallback_reason": null,
+        "file_path": "D:\\DL\\Demo\\YE7VzlLtp-4.hu.commentary.m4a",
+        "size_bytes": 270009,
+        "width": null,
+        "height": null,
+        "resolution": null,
+        "has_video": false,
+        "has_audio": true,
+        "audio_language": "hu",
+        "subtitles": [],
+        "warnings": [],
+        "error": null,
+        "artifacts": [
+          {
+            "kind": "audio",
+            "file_path": "D:\\DL\\Demo\\YE7VzlLtp-4.hu.commentary.m4a",
+            "size_bytes": 270009,
+            "streams": [
+              {
+                "index": 0,
+                "type": "audio",
+                "codec": "aac",
+                "track_id": "a_hu_comm",
+                "language": "hu",
+                "role": "commentary",
+                "default": true
+              }
+            ]
+          }
+        ]
+      }
+    ]
+  },
+  "automatic": {
+    "schema_version": "1.0",
+    "operation": "download",
+    "job_id": "job_01JK2VZ2",
+    "status": "completed",
+    "exit_code": 0,
+    "error": null,
+    "warnings": [],
+    "next": null,
+    "dry_run": false,
+    "summary": {
+      "total": 1,
+      "completed": 1,
+      "reused": 0,
+      "planned": 0,
+      "skipped": 0,
+      "failed": 0,
+      "partial": 0,
+      "cancelled": 0
+    },
+    "items": [
+      {
+        "index": 0,
+        "input_index": 0,
+        "video_id": "YE7VzlLtp-4",
+        "status": "completed",
+        "mode": "subtitles",
+        "requested_quality": null,
+        "selected_quality": null,
+        "tried_qualities": [],
+        "fallback_reason": null,
+        "file_path": "D:\\DL\\Demo\\YE7VzlLtp-4.en.automatic.vtt",
+        "size_bytes": 2090,
+        "width": null,
+        "height": null,
+        "resolution": null,
+        "has_video": false,
+        "has_audio": false,
+        "audio_language": null,
+        "subtitles": [
+          {
+            "language": "en",
+            "source": "automatic",
+            "file_path": "D:\\DL\\Demo\\YE7VzlLtp-4.en.automatic.vtt",
+            "embedded": false,
+            "track_id": "s_en_auto"
+          }
+        ],
+        "warnings": [],
+        "error": null,
+        "artifacts": [
+          {
+            "kind": "subtitle",
+            "file_path": "D:\\DL\\Demo\\YE7VzlLtp-4.en.automatic.vtt",
+            "size_bytes": 2090,
+            "streams": [
+              {
+                "index": 0,
+                "type": "subtitle",
+                "codec": "webvtt",
+                "track_id": "s_en_auto",
+                "language": "en",
+                "role": "automatic",
+                "default": false
+              }
+            ]
+          }
+        ]
+      }
+    ]
+  },
+  "download": {
+    "schema_version": "1.0",
+    "operation": "download",
+    "job_id": "job_01JK2VZ9",
+    "status": "completed",
+    "exit_code": 0,
+    "error": null,
+    "warnings": [],
+    "next": null,
+    "dry_run": false,
+    "summary": {
+      "total": 1,
+      "completed": 1,
+      "reused": 0,
+      "planned": 0,
+      "skipped": 0,
+      "failed": 0,
+      "partial": 0,
+      "cancelled": 0
+    },
+    "items": [
+      {
+        "index": 0,
+        "input_index": 0,
+        "video_id": "YE7VzlLtp-4",
+        "status": "completed",
+        "mode": "video_only",
+        "requested_quality": "2160p",
+        "selected_quality": "1440p",
+        "tried_qualities": [
+          "2160p",
+          "1440p"
+        ],
+        "fallback_reason": "QUALITY_UNAVAILABLE",
+        "file_path": "D:\\DL\\Demo\\YE7VzlLtp-4.video-only.1440p.mp4",
+        "size_bytes": 27100482,
+        "width": 2560,
+        "height": 1440,
+        "resolution": "2560x1440",
+        "has_video": true,
+        "has_audio": false,
+        "audio_language": null,
+        "subtitles": [],
+        "warnings": [
+          "QUALITY_FALLBACK"
+        ],
+        "error": null,
+        "artifacts": [
+          {
+            "kind": "video",
+            "file_path": "D:\\DL\\Demo\\YE7VzlLtp-4.video-only.1440p.mp4",
+            "size_bytes": 27100482,
+            "streams": [
+              {
+                "index": 0,
+                "type": "video",
+                "codec": "h264",
+                "track_id": null,
+                "language": null,
+                "role": null,
+                "default": false
+              }
+            ]
+          }
+        ]
+      }
+    ],
+    "access_mode": "guest"
+  },
+  "active": {
+    "schema_version": "1.0",
+    "operation": "download",
+    "job_id": "job_01JK2VZ9",
+    "status": "running",
+    "exit_code": null,
+    "error": null,
+    "warnings": [],
+    "next": {
+      "tool": "ytd_job_status",
+      "arguments": {
+        "job_id": "job_01JK2VZ9",
+        "wait_seconds": 5
+      }
+    },
+    "dry_run": false,
+    "summary": {
+      "total": 1,
+      "completed": 0,
+      "reused": 0,
+      "planned": 0,
+      "skipped": 0,
+      "failed": 0,
+      "partial": 0,
+      "cancelled": 0
+    },
+    "items": []
+  },
+  "partial": {
+    "schema_version": "1.0",
+    "operation": "download",
+    "job_id": "job_01JK2VZ8",
+    "status": "partial",
+    "exit_code": 3,
+    "error": {
+      "code": "PARTIAL",
+      "message": "One item needs attention.",
+      "retryable": false,
+      "action": "Keep completed files. Review each failed item."
+    },
+    "warnings": [],
+    "next": null,
+    "dry_run": false,
+    "summary": {
+      "total": 2,
+      "completed": 1,
+      "reused": 0,
+      "planned": 0,
+      "skipped": 0,
+      "failed": 1,
+      "partial": 0,
+      "cancelled": 0
+    },
+    "items": [
+      {
+        "index": 0,
+        "input_index": 0,
+        "video_id": "YE7VzlLtp-4",
+        "status": "completed",
+        "mode": "video",
+        "requested_quality": "2160p",
+        "selected_quality": "1440p",
+        "tried_qualities": [
+          "2160p",
+          "1440p"
+        ],
+        "fallback_reason": "QUALITY_UNAVAILABLE",
+        "file_path": "D:\\DL\\Demo\\YE7VzlLtp-4.video.1440p.mkv",
+        "size_bytes": 27100482,
+        "width": 2560,
+        "height": 1440,
+        "resolution": "2560x1440",
+        "has_video": true,
+        "has_audio": true,
+        "audio_language": "en",
+        "subtitles": [],
+        "warnings": [
+          "QUALITY_FALLBACK"
+        ],
+        "error": null,
+        "artifacts": [
+          {
+            "kind": "video",
+            "file_path": "D:\\DL\\Demo\\YE7VzlLtp-4.video.1440p.mkv",
+            "size_bytes": 27100482,
+            "streams": [
+              {
+                "index": 0,
+                "type": "video",
+                "codec": "h264",
+                "track_id": null,
+                "language": null,
+                "role": null,
+                "default": false
+              },
+              {
+                "index": 1,
+                "type": "audio",
+                "codec": "aac",
+                "track_id": null,
+                "language": "en",
+                "role": null,
+                "default": true
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "index": 1,
+        "input_index": 1,
+        "video_id": "EXAMPLE0002",
+        "status": "failed",
+        "mode": "video",
+        "requested_quality": "2160p",
+        "selected_quality": null,
+        "tried_qualities": [],
+        "fallback_reason": null,
+        "file_path": null,
+        "size_bytes": null,
+        "width": null,
+        "height": null,
+        "resolution": null,
+        "has_video": null,
+        "has_audio": null,
+        "audio_language": null,
+        "subtitles": [],
+        "warnings": [],
+        "error": {
+          "code": "AUTH_REQUIRED",
+          "message": "The source requires sign-in.",
+          "retryable": false,
+          "action": "Use a public source, or ask the owner before requesting access through a custom profile."
+        },
+        "artifacts": []
+      }
+    ]
+  },
+  "auth_required": {
+    "schema_version": "1.0",
+    "operation": "download",
+    "job_id": "job_01JK2VZ4",
+    "status": "failed",
+    "exit_code": 5,
+    "error": {
+      "code": "AUTH_REQUIRED",
+      "message": "The source requires sign-in.",
+      "retryable": false,
+      "action": "Use a public source, or ask the owner before requesting access through a custom profile."
+    },
+    "warnings": [],
+    "next": null,
+    "dry_run": false,
+    "summary": {
+      "total": 1,
+      "completed": 0,
+      "reused": 0,
+      "planned": 0,
+      "skipped": 0,
+      "failed": 1,
+      "partial": 0,
+      "cancelled": 0
+    },
+    "items": [
+      {
+        "index": 0,
+        "input_index": 0,
+        "video_id": "EXAMPLE0002",
+        "status": "failed",
+        "mode": "video",
+        "requested_quality": "2160p",
+        "selected_quality": null,
+        "tried_qualities": [],
+        "fallback_reason": null,
+        "file_path": null,
+        "size_bytes": null,
+        "width": null,
+        "height": null,
+        "resolution": null,
+        "has_video": null,
+        "has_audio": null,
+        "audio_language": null,
+        "subtitles": [],
+        "warnings": [],
+        "error": {
+          "code": "AUTH_REQUIRED",
+          "message": "The source requires sign-in.",
+          "retryable": false,
+          "action": "Use a public source, or ask the owner before requesting access through a custom profile."
+        },
+        "artifacts": []
+      }
+    ]
+  },
+  "dry_run": {
+    "schema_version": "1.0",
+    "operation": "download",
+    "job_id": "job_01JK2VZ7",
+    "status": "completed",
+    "exit_code": 0,
+    "error": null,
+    "warnings": [],
+    "next": null,
+    "dry_run": true,
+    "summary": {
+      "total": 1,
+      "completed": 0,
+      "reused": 0,
+      "planned": 1,
+      "skipped": 0,
+      "failed": 0,
+      "partial": 0,
+      "cancelled": 0
+    },
+    "items": [
+      {
+        "index": 0,
+        "input_index": 0,
+        "video_id": "YE7VzlLtp-4",
+        "status": "planned",
+        "mode": "video_only",
+        "requested_quality": "2160p",
+        "selected_quality": "1440p",
+        "tried_qualities": [
+          "2160p",
+          "1440p"
+        ],
+        "fallback_reason": "QUALITY_UNAVAILABLE",
+        "file_path": null,
+        "size_bytes": null,
+        "width": null,
+        "height": null,
+        "resolution": null,
+        "has_video": null,
+        "has_audio": null,
+        "audio_language": null,
+        "subtitles": [],
+        "warnings": [
+          "QUALITY_FALLBACK"
+        ],
+        "error": null,
+        "artifacts": [],
+        "plan": {
+          "selected_track_ids": [
+            "v_main"
+          ],
+          "container": "mp4",
+          "estimated_bytes": 27100482,
+          "missing": [],
+          "outputs": [
+            {
+              "kind": "video",
+              "extension": "mp4",
+              "track_ids": [
+                "v_main"
+              ]
+            }
+          ]
+        }
+      }
+    ]
+  },
+  "tools_update": {
+    "schema_version": "1.0",
+    "operation": "tools_update",
+    "job_id": "job_01JK2VZ5",
+    "status": "completed",
+    "exit_code": 0,
+    "error": null,
+    "warnings": [],
+    "next": null,
+    "components": [
+      {
+        "name": "engine",
+        "before": "2026.11.23 + EJS 0.8.0",
+        "after": "2026.12.12 + EJS 0.9.0",
+        "status": "updated",
+        "verified": true,
+        "restart_required": false,
+        "error": null
+      },
+      {
+        "name": "deno",
+        "before": "2.9.8",
+        "after": "2.9.10",
+        "status": "updated",
+        "verified": true,
+        "restart_required": false,
+        "error": null
+      },
+      {
+        "name": "ffmpeg",
+        "before": "9.0.2",
+        "after": "9.1",
+        "status": "updated",
+        "verified": true,
+        "restart_required": false,
+        "error": null
+      }
+    ]
+  },
+  "tools_busy": {
+    "schema_version": "1.0",
+    "operation": "tools_update",
+    "job_id": null,
+    "status": "failed",
+    "exit_code": 12,
+    "error": {
+      "code": "TOOLS_BUSY",
+      "message": "An active operation is using the installed tools.",
+      "retryable": true,
+      "action": "Retry after downloads finish."
+    },
+    "warnings": [],
+    "next": null,
+    "components": []
+  },
+  "active_account": {
+    "schema_version": "1.0",
+    "operation": "download",
+    "job_id": "job_01JK2VZ9",
+    "status": "running",
+    "exit_code": null,
+    "error": null,
+    "warnings": [],
+    "next": {
+      "tool": "ytd_job_status",
+      "arguments": {
+        "job_id": "job_01JK2VZ9",
+        "wait_seconds": 5,
+        "profile": "editor",
+        "require_account": true,
+        "account_revision": "c17"
+      }
+    },
+    "dry_run": false,
+    "summary": {
+      "total": 1,
+      "completed": 0,
+      "reused": 0,
+      "planned": 0,
+      "skipped": 0,
+      "failed": 0,
+      "partial": 0,
+      "cancelled": 0
+    },
+    "items": [],
+    "access_mode": "linked"
+  }
+}

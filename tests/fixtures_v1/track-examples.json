@@ -1,0 +1,592 @@
+{
+  "note": "Synthetic. Only the by_id, commentary and automatic cases refer to this sample catalogue. Other cases are independent requests.",
+  "probe_result": {
+    "schema_version": "1.0",
+    "operation": "probe",
+    "status": "completed",
+    "exit_code": 0,
+    "error": null,
+    "data": {
+      "video_id": "YE7VzlLtp-4",
+      "title": "Demo",
+      "tracks": [
+        {
+          "track_id": "v_main",
+          "type": "video",
+          "language": null,
+          "role": null,
+          "width": 2560,
+          "height": 1440,
+          "fps": 30,
+          "codec": "h264"
+        },
+        {
+          "track_id": "a_hu_main",
+          "type": "audio",
+          "language": "hu",
+          "role": "original",
+          "default": true
+        },
+        {
+          "track_id": "a_en",
+          "type": "audio",
+          "language": "en",
+          "role": "dubbed",
+          "default": false
+        },
+        {
+          "track_id": "a_hu_comm",
+          "type": "audio",
+          "language": "hu",
+          "role": "commentary",
+          "default": false
+        },
+        {
+          "track_id": "s_hu",
+          "type": "subtitle",
+          "language": "hu",
+          "role": "manual"
+        },
+        {
+          "track_id": "s_en_auto",
+          "type": "subtitle",
+          "language": "en",
+          "role": "automatic"
+        }
+      ],
+      "estimated_bytes": null,
+      "expires_in_seconds": 900
+    }
+  },
+  "examples": [
+    {
+      "case": "hu_with_subtitles",
+      "tool": "ytd_download",
+      "cli_argv": [
+        "YTDownloader.exe",
+        "download",
+        "--url",
+        "https://youtu.be/YE7VzlLtp-4",
+        "--audio-lang",
+        "hu",
+        "--strict-language",
+        "--subs",
+        "hu,en",
+        "--sub-format",
+        "srt",
+        "--json"
+      ],
+      "arguments": {
+        "url": "https://youtu.be/YE7VzlLtp-4",
+        "audio_lang": "hu",
+        "strict_language": true,
+        "subtitles": [
+          "hu",
+          "en"
+        ],
+        "subtitle_format": "srt"
+      }
+    },
+    {
+      "case": "multi_mux",
+      "tool": "ytd_download",
+      "cli_argv": [
+        "YTDownloader.exe",
+        "download",
+        "--url",
+        "https://youtu.be/YE7VzlLtp-4",
+        "--audio-langs",
+        "hu,en",
+        "--audio-layout",
+        "mux",
+        "--container",
+        "mkv",
+        "--subs",
+        "hu,en",
+        "--sub-layout",
+        "embed",
+        "--json"
+      ],
+      "arguments": {
+        "url": "https://youtu.be/YE7VzlLtp-4",
+        "audio_languages": [
+          "hu",
+          "en"
+        ],
+        "audio_layout": "mux",
+        "container": "mkv",
+        "subtitles": [
+          "hu",
+          "en"
+        ],
+        "subtitle_layout": "embed"
+      }
+    },
+    {
+      "case": "by_id",
+      "tool": "ytd_download",
+      "cli_argv": [
+        "YTDownloader.exe",
+        "download",
+        "--url",
+        "https://youtu.be/YE7VzlLtp-4",
+        "--video-track",
+        "v_main",
+        "--audio-tracks",
+        "a_hu_main,a_en,a_hu_comm",
+        "--sub-tracks",
+        "s_hu,s_en_auto",
+        "--sub-layout",
+        "embed",
+        "--container",
+        "mkv",
+        "--json"
+      ],
+      "arguments": {
+        "url": "https://youtu.be/YE7VzlLtp-4",
+        "video_track_id": "v_main",
+        "audio_track_ids": [
+          "a_hu_main",
+          "a_en",
+          "a_hu_comm"
+        ],
+        "subtitle_track_ids": [
+          "s_hu",
+          "s_en_auto"
+        ],
+        "subtitle_layout": "embed",
+        "container": "mkv"
+      }
+    },
+    {
+      "case": "commentary",
+      "tool": "ytd_download",
+      "cli_argv": [
+        "YTDownloader.exe",
+        "download",
+        "--url",
+        "https://youtu.be/YE7VzlLtp-4",
+        "--audio-only",
+        "m4a",
+        "--audio-tracks",
+        "a_hu_comm",
+        "--json"
+      ],
+      "arguments": {
+        "url": "https://youtu.be/YE7VzlLtp-4",
+        "mode": "m4a",
+        "audio_track_ids": [
+          "a_hu_comm"
+        ]
+      }
+    },
+    {
+      "case": "audio_mp3",
+      "tool": "ytd_download",
+      "cli_argv": [
+        "YTDownloader.exe",
+        "download",
+        "--url",
+        "https://youtu.be/YE7VzlLtp-4",
+        "--audio-only",
+        "mp3",
+        "--audio-lang",
+        "hu",
+        "--audio-bitrate-kbps",
+        "192",
+        "--channels",
+        "2",
+        "--sample-rate-hz",
+        "48000",
+        "--json"
+      ],
+      "arguments": {
+        "url": "https://youtu.be/YE7VzlLtp-4",
+        "mode": "mp3",
+        "audio_lang": "hu",
+        "audio_bitrate_kbps": 192,
+        "channels": 2,
+        "sample_rate_hz": 48000
+      }
+    },
+    {
+      "case": "all_audio",
+      "tool": "ytd_download",
+      "cli_argv": [
+        "YTDownloader.exe",
+        "download",
+        "--url",
+        "https://youtu.be/YE7VzlLtp-4",
+        "--audio-only",
+        "original",
+        "--all-audio",
+        "--audio-layout",
+        "separate",
+        "--json"
+      ],
+      "arguments": {
+        "url": "https://youtu.be/YE7VzlLtp-4",
+        "mode": "audio_original",
+        "all_audio": true,
+        "audio_layout": "separate"
+      }
+    },
+    {
+      "case": "all_tracks",
+      "tool": "ytd_download",
+      "cli_argv": [
+        "YTDownloader.exe",
+        "download",
+        "--url",
+        "https://youtu.be/YE7VzlLtp-4",
+        "--all-audio",
+        "--all-subs",
+        "--sub-source",
+        "both",
+        "--sub-layout",
+        "both",
+        "--container",
+        "mkv",
+        "--json"
+      ],
+      "arguments": {
+        "url": "https://youtu.be/YE7VzlLtp-4",
+        "all_audio": true,
+        "all_subtitles": true,
+        "subtitle_source": "both",
+        "subtitle_layout": "both",
+        "container": "mkv"
+      }
+    },
+    {
+      "case": "regional",
+      "tool": "ytd_download",
+      "cli_argv": [
+        "YTDownloader.exe",
+        "download",
+        "--url",
+        "https://youtu.be/YE7VzlLtp-4",
+        "--subs-only",
+        "--subs",
+        "ja,pt-BR",
+        "--sub-source",
+        "manual",
+        "--sub-format",
+        "srt",
+        "--strict-subs",
+        "--json"
+      ],
+      "arguments": {
+        "url": "https://youtu.be/YE7VzlLtp-4",
+        "mode": "subtitles",
+        "subtitles": [
+          "ja",
+          "pt-BR"
+        ],
+        "subtitle_source": "manual",
+        "subtitle_format": "srt",
+        "strict_subtitles": true
+      }
+    },
+    {
+      "case": "automatic",
+      "tool": "ytd_download",
+      "cli_argv": [
+        "YTDownloader.exe",
+        "download",
+        "--url",
+        "https://youtu.be/YE7VzlLtp-4",
+        "--subs-only",
+        "--sub-tracks",
+        "s_en_auto",
+        "--sub-format",
+        "vtt",
+        "--json"
+      ],
+      "arguments": {
+        "url": "https://youtu.be/YE7VzlLtp-4",
+        "mode": "subtitles",
+        "subtitle_track_ids": [
+          "s_en_auto"
+        ],
+        "subtitle_format": "vtt"
+      }
+    },
+    {
+      "case": "descriptive",
+      "tool": "ytd_download",
+      "cli_argv": [
+        "YTDownloader.exe",
+        "download",
+        "--url",
+        "https://youtu.be/YE7VzlLtp-4",
+        "--audio-only",
+        "opus",
+        "--audio-kind",
+        "descriptive",
+        "--audio-lang",
+        "en",
+        "--strict-language",
+        "--json"
+      ],
+      "arguments": {
+        "url": "https://youtu.be/YE7VzlLtp-4",
+        "mode": "opus",
+        "audio_kind": "descriptive",
+        "audio_lang": "en",
+        "strict_language": true
+      }
+    },
+    {
+      "case": "original",
+      "tool": "ytd_download",
+      "cli_argv": [
+        "YTDownloader.exe",
+        "download",
+        "--url",
+        "https://youtu.be/YE7VzlLtp-4",
+        "--audio-lang",
+        "original",
+        "--strict-language",
+        "--no-subs",
+        "--json"
+      ],
+      "arguments": {
+        "url": "https://youtu.be/YE7VzlLtp-4",
+        "audio_lang": "original",
+        "strict_language": true,
+        "subtitles": []
+      }
+    },
+    {
+      "case": "exact",
+      "tool": "ytd_download",
+      "cli_argv": [
+        "YTDownloader.exe",
+        "download",
+        "--url",
+        "https://youtu.be/YE7VzlLtp-4",
+        "--quality",
+        "1080p",
+        "--fallback",
+        "exact",
+        "--max-fps",
+        "30",
+        "--video-codec",
+        "h264",
+        "--dynamic-range",
+        "sdr",
+        "--bitrate-kbps",
+        "5000",
+        "--json"
+      ],
+      "arguments": {
+        "url": "https://youtu.be/YE7VzlLtp-4",
+        "quality": "1080p",
+        "fallback": "exact",
+        "max_fps": 30,
+        "video_codec": "h264",
+        "dynamic_range": "sdr",
+        "bitrate_kbps": 5000
+      }
+    },
+    {
+      "case": "silent_captioned",
+      "tool": "ytd_download",
+      "cli_argv": [
+        "YTDownloader.exe",
+        "download",
+        "--url",
+        "https://youtu.be/YE7VzlLtp-4",
+        "--video-only",
+        "--quality",
+        "2160p",
+        "--subs",
+        "hu",
+        "--sub-layout",
+        "files",
+        "--dry-run",
+        "--json"
+      ],
+      "arguments": {
+        "url": "https://youtu.be/YE7VzlLtp-4",
+        "mode": "video_only",
+        "quality": "2160p",
+        "subtitles": [
+          "hu"
+        ],
+        "subtitle_layout": "files",
+        "dry_run": true
+      }
+    },
+    {
+      "case": "playlist",
+      "tool": "ytd_download",
+      "cli_argv": [
+        "YTDownloader.exe",
+        "download",
+        "--url",
+        "https://www.youtube.com/playlist?list=PLExample1234567890123456789012345",
+        "--scope",
+        "playlist",
+        "--playlist-limit",
+        "20",
+        "--after",
+        "2026-01-01",
+        "--json"
+      ],
+      "arguments": {
+        "url": "https://www.youtube.com/playlist?list=PLExample1234567890123456789012345",
+        "scope": "playlist",
+        "playlist_limit": 20,
+        "after": "2026-01-01"
+      }
+    },
+    {
+      "case": "wav",
+      "tool": "ytd_download",
+      "cli_argv": [
+        "YTDownloader.exe",
+        "download",
+        "--url",
+        "https://youtu.be/YE7VzlLtp-4",
+        "--audio-only",
+        "wav",
+        "--audio-langs",
+        "hu,en",
+        "--channels",
+        "1",
+        "--json"
+      ],
+      "arguments": {
+        "url": "https://youtu.be/YE7VzlLtp-4",
+        "mode": "wav",
+        "audio_languages": [
+          "hu",
+          "en"
+        ],
+        "channels": 1
+      }
+    },
+    {
+      "case": "lossless",
+      "tool": "ytd_download",
+      "cli_argv": [
+        "YTDownloader.exe",
+        "download",
+        "--url",
+        "https://youtu.be/YE7VzlLtp-4",
+        "--audio-only",
+        "flac",
+        "--audio-lang",
+        "pt-BR",
+        "--strict-language",
+        "--json"
+      ],
+      "arguments": {
+        "url": "https://youtu.be/YE7VzlLtp-4",
+        "mode": "flac",
+        "audio_lang": "pt-BR",
+        "strict_language": true
+      }
+    },
+    {
+      "case": "aac",
+      "tool": "ytd_download",
+      "cli_argv": [
+        "YTDownloader.exe",
+        "download",
+        "--url",
+        "https://youtu.be/YE7VzlLtp-4",
+        "--audio-only",
+        "aac",
+        "--audio-lang",
+        "hu",
+        "--audio-kind",
+        "dubbed",
+        "--json"
+      ],
+      "arguments": {
+        "url": "https://youtu.be/YE7VzlLtp-4",
+        "mode": "aac",
+        "audio_lang": "hu",
+        "audio_kind": "dubbed"
+      }
+    },
+    {
+      "case": "separate",
+      "tool": "ytd_download",
+      "cli_argv": [
+        "YTDownloader.exe",
+        "download",
+        "--url",
+        "https://youtu.be/YE7VzlLtp-4",
+        "--profile",
+        "editor",
+        "--mode",
+        "video",
+        "--audio-langs",
+        "en,hu",
+        "--audio-layout",
+        "separate",
+        "--subs",
+        "en",
+        "--sub-format",
+        "ass",
+        "--on-exists",
+        "rename",
+        "--json"
+      ],
+      "arguments": {
+        "url": "https://youtu.be/YE7VzlLtp-4",
+        "profile": "editor",
+        "mode": "video",
+        "audio_languages": [
+          "en",
+          "hu"
+        ],
+        "audio_layout": "separate",
+        "subtitles": [
+          "en"
+        ],
+        "subtitle_format": "ass",
+        "on_exists": "rename"
+      }
+    },
+    {
+      "case": "settings",
+      "tool": "ytd_download",
+      "cli_argv": [
+        "YTDownloader.exe",
+        "download",
+        "--url",
+        "https://youtu.be/YE7VzlLtp-4",
+        "--output",
+        "D:\\DL",
+        "--retries",
+        "2",
+        "--fragment-retries",
+        "3",
+        "--concurrent-fragments",
+        "4",
+        "--file-template",
+        "{id}.{mode}.{ext}",
+        "--folder-template",
+        "{date} - {title}",
+        "--wait-seconds",
+        "0",
+        "--json"
+      ],
+      "arguments": {
+        "url": "https://youtu.be/YE7VzlLtp-4",
+        "output": "D:\\DL",
+        "retries": 2,
+        "fragment_retries": 3,
+        "concurrent_fragments": 4,
+        "file_template": "{id}.{mode}.{ext}",
+        "folder_template": "{date} - {title}",
+        "wait_seconds": 0
+      }
+    }
+  ]
+}

@@ -1,0 +1,15 @@
+{
+  "mcpServers": {
+    "yt_downloader": {
+      "command": "__EXE__",
+      "args": [
+        "mcp",
+        "--stdio",
+        "--toolset",
+        "basic",
+        "--allow-output",
+        "__OUTPUT__"
+      ]
+    }
+  }
+}

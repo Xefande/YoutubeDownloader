@@ -1,0 +1,653 @@
+{
+  "api_version": "1.0",
+  "examples": [
+    {
+      "tool": "ytd_download",
+      "access": "basic",
+      "cli_argv": [
+        "YTDownloader.exe",
+        "download",
+        "--url",
+        "https://youtu.be/YE7VzlLtp-4",
+        "--quality",
+        "2160p",
+        "--video-only",
+        "--output",
+        "D:\\DL",
+        "--json"
+      ],
+      "arguments": {
+        "url": "https://youtu.be/YE7VzlLtp-4",
+        "quality": "2160p",
+        "mode": "video_only",
+        "output": "D:\\DL"
+      },
+      "response": "download"
+    },
+    {
+      "tool": "ytd_download_batch",
+      "access": "basic",
+      "cli_argv": [
+        "YTDownloader.exe",
+        "download",
+        "--url",
+        "https://youtu.be/YE7VzlLtp-4",
+        "--url",
+        "https://www.youtube.com/watch?v=EXAMPLE0002",
+        "--quality",
+        "2160p",
+        "--output",
+        "D:\\DL",
+        "--idempotency-key",
+        "edit-042",
+        "--json"
+      ],
+      "arguments": {
+        "urls": [
+          "https://youtu.be/YE7VzlLtp-4",
+          "https://www.youtube.com/watch?v=EXAMPLE0002"
+        ],
+        "quality": "2160p",
+        "output": "D:\\DL",
+        "idempotency_key": "edit-042"
+      },
+      "response": "download"
+    },
+    {
+      "tool": "ytd_probe",
+      "access": "basic",
+      "cli_argv": [
+        "YTDownloader.exe",
+        "probe",
+        "--url",
+        "https://youtu.be/YE7VzlLtp-4",
+        "--json"
+      ],
+      "arguments": {
+        "url": "https://youtu.be/YE7VzlLtp-4"
+      },
+      "response": "data"
+    },
+    {
+      "tool": "ytd_job_status",
+      "access": "basic",
+      "cli_argv": [
+        "YTDownloader.exe",
+        "jobs",
+        "status",
+        "job_01JK2VZ9",
+        "--wait-seconds",
+        "5",
+        "--json"
+      ],
+      "arguments": {
+        "job_id": "job_01JK2VZ9",
+        "wait_seconds": 5
+      },
+      "response": "snapshot"
+    },
+    {
+      "tool": "ytd_cancel",
+      "access": "basic",
+      "cli_argv": [
+        "YTDownloader.exe",
+        "jobs",
+        "cancel",
+        "job_01JK2VZ9",
+        "--json"
+      ],
+      "arguments": {
+        "job_id": "job_01JK2VZ9"
+      },
+      "response": "snapshot"
+    },
+    {
+      "tool": "ytd_retry",
+      "access": "standard",
+      "cli_argv": [
+        "YTDownloader.exe",
+        "jobs",
+        "retry",
+        "job_01JK2VZ9",
+        "--indices",
+        "1",
+        "--json"
+      ],
+      "arguments": {
+        "job_id": "job_01JK2VZ9",
+        "indices": [
+          1
+        ]
+      },
+      "response": "snapshot"
+    },
+    {
+      "tool": "ytd_doctor",
+      "access": "standard",
+      "cli_argv": [
+        "YTDownloader.exe",
+        "doctor",
+        "--json"
+      ],
+      "arguments": {},
+      "response": "data"
+    },
+    {
+      "tool": "ytd_tools_status",
+      "access": "standard",
+      "cli_argv": [
+        "YTDownloader.exe",
+        "tools",
+        "check",
+        "--json"
+      ],
+      "arguments": {
+        "check": true
+      },
+      "response": "data"
+    },
+    {
+      "tool": "ytd_update_tools",
+      "access": "maintenance",
+      "cli_argv": [
+        "YTDownloader.exe",
+        "tools",
+        "update",
+        "--component",
+        "all",
+        "--json"
+      ],
+      "arguments": {
+        "component": "all"
+      },
+      "response": "update"
+    },
+    {
+      "tool": "ytd_capabilities",
+      "access": "standard",
+      "cli_argv": [
+        "YTDownloader.exe",
+        "capabilities",
+        "--json"
+      ],
+      "arguments": {},
+      "response": "data"
+    },
+    {
+      "tool": "ytd_jobs",
+      "access": "extended",
+      "cli_argv": [
+        "YTDownloader.exe",
+        "jobs",
+        "list",
+        "--state",
+        "active",
+        "--json"
+      ],
+      "arguments": {
+        "state": "active"
+      },
+      "response": "data"
+    },
+    {
+      "tool": "ytd_history",
+      "access": "extended",
+      "cli_argv": [
+        "YTDownloader.exe",
+        "history",
+        "list",
+        "--video-id",
+        "YE7VzlLtp-4",
+        "--json"
+      ],
+      "arguments": {
+        "video_id": "YE7VzlLtp-4"
+      },
+      "response": "data"
+    },
+    {
+      "tool": "ytd_verify",
+      "access": "extended",
+      "cli_argv": [
+        "YTDownloader.exe",
+        "verify",
+        "--job",
+        "job_01JK2VZ9",
+        "--index",
+        "0",
+        "--json"
+      ],
+      "arguments": {
+        "job_id": "job_01JK2VZ9",
+        "index": 0
+      },
+      "response": "data"
+    },
+    {
+      "tool": "ytd_settings",
+      "access": "extended",
+      "cli_argv": [
+        "YTDownloader.exe",
+        "settings",
+        "show",
+        "--json"
+      ],
+      "arguments": {},
+      "response": "data"
+    },
+    {
+      "tool": "ytd_save_settings",
+      "access": "settings-write",
+      "cli_argv": [
+        "YTDownloader.exe",
+        "settings",
+        "set",
+        "--revision",
+        "r17",
+        "--quality",
+        "1080p",
+        "--json"
+      ],
+      "arguments": {
+        "revision": "r17",
+        "changes": {
+          "quality": "1080p"
+        }
+      },
+      "response": "data"
+    },
+    {
+      "tool": "ytd_profiles",
+      "access": "extended",
+      "cli_argv": [
+        "YTDownloader.exe",
+        "profiles",
+        "list",
+        "--json"
+      ],
+      "arguments": {},
+      "response": "data"
+    },
+    {
+      "tool": "ytd_save_profile",
+      "access": "settings-write",
+      "cli_argv": [
+        "YTDownloader.exe",
+        "profiles",
+        "save",
+        "editor",
+        "--revision",
+        "r18",
+        "--video-only",
+        "--quality",
+        "2160p",
+        "--json"
+      ],
+      "arguments": {
+        "name": "editor",
+        "settings": {
+          "mode": "video_only",
+          "quality": "2160p"
+        },
+        "revision": "r18"
+      },
+      "response": "data"
+    },
+    {
+      "tool": "ytd_job_log",
+      "access": "extended",
+      "cli_argv": [
+        "YTDownloader.exe",
+        "jobs",
+        "log",
+        "job_01JK2VZ9",
+        "--limit",
+        "10",
+        "--json"
+      ],
+      "arguments": {
+        "job_id": "job_01JK2VZ9",
+        "limit": 10
+      },
+      "response": "data"
+    },
+    {
+      "tool": "ytd_reveal",
+      "access": "desktop",
+      "cli_argv": [
+        "YTDownloader.exe",
+        "reveal",
+        "--job",
+        "job_01JK2VZ9",
+        "--index",
+        "0",
+        "--json"
+      ],
+      "arguments": {
+        "job_id": "job_01JK2VZ9",
+        "index": 0
+      },
+      "response": "data"
+    },
+    {
+      "tool": "ytd_create_profile",
+      "access": "settings-write",
+      "cli_argv": [
+        "YTDownloader.exe",
+        "profiles",
+        "create",
+        "editor",
+        "--display-name",
+        "Vágás",
+        "--revision",
+        "r17",
+        "--json"
+      ],
+      "arguments": {
+        "name": "editor",
+        "display_name": "Vágás",
+        "revision": "r17"
+      },
+      "response": "data"
+    },
+    {
+      "tool": "ytd_profile",
+      "access": "extended",
+      "cli_argv": [
+        "YTDownloader.exe",
+        "profiles",
+        "show",
+        "editor",
+        "--json"
+      ],
+      "arguments": {
+        "name": "editor"
+      },
+      "response": "data"
+    },
+    {
+      "tool": "ytd_delete_profile",
+      "access": "settings-write",
+      "cli_argv": [
+        "YTDownloader.exe",
+        "profiles",
+        "delete",
+        "editor",
+        "--revision",
+        "r21",
+        "--json"
+      ],
+      "arguments": {
+        "name": "editor",
+        "revision": "r21"
+      },
+      "response": "data"
+    },
+    {
+      "tool": "ytd_languages",
+      "access": "extended",
+      "cli_argv": [
+        "YTDownloader.exe",
+        "languages",
+        "list",
+        "--profile",
+        "editor",
+        "--json"
+      ],
+      "arguments": {
+        "profile": "editor"
+      },
+      "response": "data"
+    },
+    {
+      "tool": "ytd_add_language",
+      "access": "settings-write",
+      "cli_argv": [
+        "YTDownloader.exe",
+        "languages",
+        "add",
+        "ja",
+        "--profile",
+        "editor",
+        "--revision",
+        "r19",
+        "--json"
+      ],
+      "arguments": {
+        "language": "ja",
+        "profile": "editor",
+        "revision": "r19"
+      },
+      "response": "data"
+    },
+    {
+      "tool": "ytd_remove_language",
+      "access": "settings-write",
+      "cli_argv": [
+        "YTDownloader.exe",
+        "languages",
+        "remove",
+        "ja",
+        "--profile",
+        "editor",
+        "--revision",
+        "r20",
+        "--json"
+      ],
+      "arguments": {
+        "language": "ja",
+        "profile": "editor",
+        "revision": "r20"
+      },
+      "response": "data"
+    },
+    {
+      "tool": "ytd_account_status",
+      "access": "account",
+      "cli_argv": [
+        "YTDownloader.exe",
+        "account",
+        "status",
+        "--profile",
+        "editor",
+        "--request-id",
+        "q_demo01",
+        "--json"
+      ],
+      "arguments": {
+        "profile": "editor",
+        "request_id": "q_demo01"
+      },
+      "response": "data"
+    },
+    {
+      "tool": "ytd_account_connect",
+      "access": "account-management",
+      "cli_argv": [
+        "YTDownloader.exe",
+        "account",
+        "connect",
+        "--profile",
+        "editor",
+        "--account-revision",
+        "c16",
+        "--idempotency-key",
+        "link-001",
+        "--json"
+      ],
+      "arguments": {
+        "profile": "editor",
+        "account_revision": "c16",
+        "idempotency_key": "link-001"
+      },
+      "response": "data"
+    },
+    {
+      "tool": "ytd_account_renew",
+      "access": "account-management",
+      "cli_argv": [
+        "YTDownloader.exe",
+        "account",
+        "renew",
+        "--profile",
+        "editor",
+        "--account-revision",
+        "c17",
+        "--idempotency-key",
+        "renew-002",
+        "--json"
+      ],
+      "arguments": {
+        "profile": "editor",
+        "account_revision": "c17",
+        "idempotency_key": "renew-002"
+      },
+      "response": "data"
+    },
+    {
+      "tool": "ytd_account_cancel",
+      "access": "account-management",
+      "cli_argv": [
+        "YTDownloader.exe",
+        "account",
+        "cancel",
+        "--profile",
+        "editor",
+        "--request-id",
+        "q_demo02",
+        "--json"
+      ],
+      "arguments": {
+        "profile": "editor",
+        "request_id": "q_demo02"
+      },
+      "response": "data"
+    },
+    {
+      "tool": "ytd_account_disconnect",
+      "access": "account-disconnect",
+      "cli_argv": [
+        "YTDownloader.exe",
+        "account",
+        "disconnect",
+        "--profile",
+        "editor",
+        "--account-revision",
+        "c17",
+        "--json"
+      ],
+      "arguments": {
+        "profile": "editor",
+        "account_revision": "c17"
+      },
+      "response": "data"
+    }
+  ],
+  "exit_codes": [
+    {
+      "exit_code": 0,
+      "code": "OK",
+      "meaning": "Requested operation completed or a background request was accepted."
+    },
+    {
+      "exit_code": 1,
+      "code": "INTERNAL",
+      "meaning": "Unexpected application failure."
+    },
+    {
+      "exit_code": 2,
+      "code": "INVALID_REQUEST",
+      "meaning": "Invalid command, URL, argument or incompatible option."
+    },
+    {
+      "exit_code": 3,
+      "code": "PARTIAL",
+      "meaning": "Some requested outputs or components are missing."
+    },
+    {
+      "exit_code": 4,
+      "code": "NO_MATCH",
+      "meaning": "Filtered results or prior archive without a verified file."
+    },
+    {
+      "exit_code": 5,
+      "code": "AUTH_REQUIRED",
+      "meaning": "Sign-in required for this source or the requested link is missing or expired."
+    },
+    {
+      "exit_code": 6,
+      "code": "UNAVAILABLE",
+      "meaning": "The source is unavailable or access was denied."
+    },
+    {
+      "exit_code": 7,
+      "code": "FORMAT_UNAVAILABLE",
+      "meaning": "No permitted format or required language."
+    },
+    {
+      "exit_code": 8,
+      "code": "TOOL_MISSING",
+      "meaning": "A required media tool or runtime is unavailable."
+    },
+    {
+      "exit_code": 9,
+      "code": "NETWORK",
+      "meaning": "Network or service error, potentially temporary."
+    },
+    {
+      "exit_code": 10,
+      "code": "OUTPUT_ERROR",
+      "meaning": "Output path, disk space, permission or collision error."
+    },
+    {
+      "exit_code": 11,
+      "code": "VERIFICATION_FAILED",
+      "meaning": "Conversion or output validation failed."
+    },
+    {
+      "exit_code": 12,
+      "code": "TOOLS_BUSY",
+      "meaning": "Another operation is using the tools."
+    },
+    {
+      "exit_code": 13,
+      "code": "POLICY_DENIED",
+      "meaning": "The local host policy disallows this operation."
+    },
+    {
+      "exit_code": 14,
+      "code": "UPDATE_FAILED",
+      "meaning": "No requested tool update could be applied safely."
+    },
+    {
+      "exit_code": 15,
+      "code": "CONFIG_ERROR",
+      "meaning": "Invalid saved configuration or unknown profile."
+    },
+    {
+      "exit_code": 16,
+      "code": "JOB_NOT_FOUND",
+      "meaning": "Job unknown or expired."
+    },
+    {
+      "exit_code": 17,
+      "code": "CONFLICT",
+      "meaning": "Revision mismatch, stale plan or different request under the same key."
+    },
+    {
+      "exit_code": 18,
+      "code": "TIMEOUT",
+      "meaning": "The operation exceeded its execution deadline."
+    },
+    {
+      "exit_code": 19,
+      "code": "MULTIPLE_FAILURES",
+      "meaning": "All items failed for different reasons."
+    },
+    {
+      "exit_code": 130,
+      "code": "CANCELLED",
+      "meaning": "A cancellation was completed."
+    }
+  ]
+}

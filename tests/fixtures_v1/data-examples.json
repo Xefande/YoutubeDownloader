@@ -1,0 +1,534 @@
+{
+  "probe": {
+    "schema_version": "1.0",
+    "operation": "probe",
+    "status": "completed",
+    "exit_code": 0,
+    "error": null,
+    "data": {
+      "video_id": "YE7VzlLtp-4",
+      "title": "Demo",
+      "tracks": [
+        {
+          "track_id": "v_main",
+          "type": "video",
+          "language": null,
+          "role": null,
+          "width": 2560,
+          "height": 1440,
+          "fps": 30,
+          "codec": "h264"
+        },
+        {
+          "track_id": "a_hu_main",
+          "type": "audio",
+          "language": "hu",
+          "role": "original",
+          "default": true
+        },
+        {
+          "track_id": "a_en",
+          "type": "audio",
+          "language": "en",
+          "role": "dubbed",
+          "default": false
+        },
+        {
+          "track_id": "a_hu_comm",
+          "type": "audio",
+          "language": "hu",
+          "role": "commentary",
+          "default": false
+        },
+        {
+          "track_id": "s_hu",
+          "type": "subtitle",
+          "language": "hu",
+          "role": "manual"
+        },
+        {
+          "track_id": "s_en_auto",
+          "type": "subtitle",
+          "language": "en",
+          "role": "automatic"
+        }
+      ],
+      "estimated_bytes": null,
+      "expires_in_seconds": 900,
+      "access_mode": "guest"
+    }
+  },
+  "doctor": {
+    "schema_version": "1.0",
+    "operation": "doctor",
+    "status": "completed",
+    "exit_code": 0,
+    "error": null,
+    "data": {
+      "app_version": "design-1.0",
+      "platform": "win32",
+      "ready": true,
+      "checks": [
+        {
+          "name": "ffprobe",
+          "state": "ready",
+          "action": null
+        }
+      ]
+    }
+  },
+  "capabilities": {
+    "schema_version": "1.0",
+    "operation": "capabilities",
+    "status": "completed",
+    "exit_code": 0,
+    "error": null,
+    "data": {
+      "api_versions": [
+        "1.0"
+      ],
+      "protocol_versions": [
+        "2025-11-25",
+        "2026-07-28"
+      ],
+      "operations": [
+        "ytd_download",
+        "ytd_download_batch",
+        "ytd_probe",
+        "ytd_job_status",
+        "ytd_cancel",
+        "ytd_retry",
+        "ytd_doctor",
+        "ytd_tools_status",
+        "ytd_capabilities"
+      ],
+      "modes": [
+        "video",
+        "video_only",
+        "mp3",
+        "m4a",
+        "audio_original",
+        "opus",
+        "aac",
+        "flac",
+        "wav",
+        "subtitles"
+      ],
+      "limits": {
+        "batch": 100,
+        "playlist": 500,
+        "audio_tracks": 16,
+        "subtitle_tracks": 32
+      },
+      "permissions": [
+        "standard"
+      ],
+      "exit_codes": [
+        0,
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7,
+        8,
+        9,
+        10,
+        11,
+        12,
+        13,
+        14,
+        15,
+        16,
+        17,
+        18,
+        19,
+        130
+      ],
+      "components": [
+        "engine",
+        "deno",
+        "ffmpeg"
+      ]
+    }
+  },
+  "tools_status": {
+    "schema_version": "1.0",
+    "operation": "tools_status",
+    "status": "completed",
+    "exit_code": 0,
+    "error": null,
+    "data": {
+      "checked_remote": true,
+      "components": [
+        {
+          "name": "engine",
+          "installed": "2026.11.23 + EJS 0.8.0",
+          "available": "2026.12.12 + EJS 0.9.0"
+        },
+        {
+          "name": "deno",
+          "installed": "2.9.8",
+          "available": "2.9.10"
+        },
+        {
+          "name": "ffmpeg",
+          "installed": "9.0.2",
+          "available": "9.1"
+        }
+      ],
+      "plan_id": "plan_demo123",
+      "expires_at": "2026-12-24T11:15:00Z"
+    }
+  },
+  "jobs": {
+    "schema_version": "1.0",
+    "operation": "jobs",
+    "status": "completed",
+    "exit_code": 0,
+    "error": null,
+    "data": {
+      "entries": [
+        {
+          "job_id": "job_01JK2VZ9",
+          "operation": "download",
+          "status": "running"
+        }
+      ],
+      "next_cursor": null
+    }
+  },
+  "history": {
+    "schema_version": "1.0",
+    "operation": "history",
+    "status": "completed",
+    "exit_code": 0,
+    "error": null,
+    "data": {
+      "entries": [
+        {
+          "job_id": "job_01JK2VZ9",
+          "index": 0,
+          "video_id": "YE7VzlLtp-4",
+          "file_path": "D:\\DL\\Demo\\YE7VzlLtp-4.video-only.1440p.mp4"
+        }
+      ],
+      "next_cursor": null
+    }
+  },
+  "job_log": {
+    "schema_version": "1.0",
+    "operation": "job_log",
+    "status": "completed",
+    "exit_code": 0,
+    "error": null,
+    "data": {
+      "entries": [
+        {
+          "job_id": "job_01JK2VZ9",
+          "seq": 1,
+          "kind": "planned",
+          "message": "Selected 1440p."
+        }
+      ],
+      "next_cursor": null
+    }
+  },
+  "verify": {
+    "schema_version": "1.0",
+    "operation": "verify",
+    "status": "completed",
+    "exit_code": 0,
+    "error": null,
+    "data": {
+      "job_id": "job_01JK2VZ9",
+      "valid": true,
+      "files": [
+        {
+          "file_path": "D:\\DL\\Demo\\YE7VzlLtp-4.video-only.1440p.mp4",
+          "valid": true,
+          "reason": null
+        }
+      ]
+    }
+  },
+  "settings": {
+    "schema_version": "1.0",
+    "operation": "settings",
+    "status": "completed",
+    "exit_code": 0,
+    "error": null,
+    "data": {
+      "revision": "r17",
+      "values": {
+        "mode": "video",
+        "quality": "1080p",
+        "output": "D:\\DL"
+      }
+    }
+  },
+  "save_settings": {
+    "schema_version": "1.0",
+    "operation": "save_settings",
+    "status": "completed",
+    "exit_code": 0,
+    "error": null,
+    "data": {
+      "revision": "r18",
+      "values": {
+        "mode": "video",
+        "quality": "1080p",
+        "output": "D:\\DL"
+      }
+    }
+  },
+  "profiles": {
+    "schema_version": "1.0",
+    "operation": "profiles",
+    "status": "completed",
+    "exit_code": 0,
+    "error": null,
+    "data": {
+      "revision": "r17",
+      "profiles": [
+        {
+          "name": "default",
+          "display_name": "Alapértelmezett",
+          "extra_count": 0
+        }
+      ],
+      "next_cursor": null
+    }
+  },
+  "save_profile": {
+    "schema_version": "1.0",
+    "operation": "save_profile",
+    "status": "completed",
+    "exit_code": 0,
+    "error": null,
+    "data": {
+      "name": "editor",
+      "display_name": "Vágás",
+      "extra_count": 0,
+      "revision": "r19",
+      "settings": {
+        "mode": "video_only",
+        "quality": "2160p"
+      },
+      "remembered_subtitles": []
+    }
+  },
+  "reveal": {
+    "schema_version": "1.0",
+    "operation": "reveal",
+    "status": "completed",
+    "exit_code": 0,
+    "error": null,
+    "data": {
+      "job_id": "job_01JK2VZ9",
+      "index": 0,
+      "opened": true
+    }
+  },
+  "unknown_job": {
+    "schema_version": "1.0",
+    "operation": "job_status",
+    "status": "failed",
+    "exit_code": 16,
+    "error": {
+      "code": "JOB_NOT_FOUND",
+      "message": "Job not found.",
+      "retryable": false,
+      "action": "Check the job ID and local access."
+    },
+    "data": null
+  },
+  "create_profile": {
+    "schema_version": "1.0",
+    "operation": "create_profile",
+    "status": "completed",
+    "exit_code": 0,
+    "error": null,
+    "data": {
+      "name": "editor",
+      "display_name": "Vágás",
+      "extra_count": 0,
+      "revision": "r18",
+      "settings": {},
+      "remembered_subtitles": []
+    }
+  },
+  "profile": {
+    "schema_version": "1.0",
+    "operation": "profile",
+    "status": "completed",
+    "exit_code": 0,
+    "error": null,
+    "data": {
+      "name": "editor",
+      "display_name": "Vágás",
+      "extra_count": 0,
+      "revision": "r19",
+      "settings": {
+        "mode": "video_only",
+        "quality": "2160p"
+      },
+      "remembered_subtitles": []
+    }
+  },
+  "delete_profile": {
+    "schema_version": "1.0",
+    "operation": "delete_profile",
+    "status": "completed",
+    "exit_code": 0,
+    "error": null,
+    "data": {
+      "name": "editor",
+      "revision": "r22",
+      "deleted": true
+    }
+  },
+  "languages": {
+    "schema_version": "1.0",
+    "operation": "languages",
+    "status": "completed",
+    "exit_code": 0,
+    "error": null,
+    "data": {
+      "profile": "editor",
+      "revision": "r20",
+      "built_in": [
+        "en",
+        "de",
+        "hu",
+        "it",
+        "fr",
+        "es",
+        "sk",
+        "cs",
+        "pl"
+      ],
+      "extra_languages": [
+        "ja"
+      ],
+      "next_cursor": null
+    }
+  },
+  "add_language": {
+    "schema_version": "1.0",
+    "operation": "add_language",
+    "status": "completed",
+    "exit_code": 0,
+    "error": null,
+    "data": {
+      "profile": "editor",
+      "revision": "r20",
+      "language": "ja",
+      "changed": true
+    }
+  },
+  "remove_language": {
+    "schema_version": "1.0",
+    "operation": "remove_language",
+    "status": "completed",
+    "exit_code": 0,
+    "error": null,
+    "data": {
+      "profile": "editor",
+      "revision": "r21",
+      "language": "ja",
+      "changed": true
+    }
+  },
+  "account_status": {
+    "schema_version": "1.0",
+    "operation": "account_status",
+    "status": "completed",
+    "exit_code": 0,
+    "error": null,
+    "data": {
+      "profile": "editor",
+      "state": "linked",
+      "account_revision": "c17",
+      "can_use": true,
+      "request_id": "q_demo01",
+      "request_kind": "connect",
+      "request_state": "approved",
+      "expires_at": "2026-12-24T11:10:00Z",
+      "next_action": "use_account"
+    }
+  },
+  "account_connect": {
+    "schema_version": "1.0",
+    "operation": "account_connect",
+    "status": "completed",
+    "exit_code": 0,
+    "error": null,
+    "data": {
+      "profile": "editor",
+      "state": "unlinked",
+      "account_revision": "c16",
+      "can_use": false,
+      "request_id": "q_demo01",
+      "request_kind": "connect",
+      "request_state": "pending",
+      "expires_at": "2026-12-24T11:10:00Z",
+      "next_action": "approve_locally"
+    }
+  },
+  "account_renew": {
+    "schema_version": "1.0",
+    "operation": "account_renew",
+    "status": "completed",
+    "exit_code": 0,
+    "error": null,
+    "data": {
+      "profile": "editor",
+      "state": "linked",
+      "account_revision": "c17",
+      "can_use": true,
+      "request_id": "q_demo02",
+      "request_kind": "renew",
+      "request_state": "pending",
+      "expires_at": "2026-12-24T12:10:00Z",
+      "next_action": "approve_locally"
+    }
+  },
+  "account_cancel": {
+    "schema_version": "1.0",
+    "operation": "account_cancel",
+    "status": "completed",
+    "exit_code": 0,
+    "error": null,
+    "data": {
+      "profile": "editor",
+      "state": "linked",
+      "account_revision": "c17",
+      "can_use": true,
+      "request_id": "q_demo02",
+      "request_kind": "renew",
+      "request_state": "cancelled",
+      "expires_at": "2026-12-24T12:10:00Z",
+      "next_action": "use_account"
+    }
+  },
+  "account_disconnect": {
+    "schema_version": "1.0",
+    "operation": "account_disconnect",
+    "status": "completed",
+    "exit_code": 0,
+    "error": null,
+    "data": {
+      "profile": "editor",
+      "state": "revoked",
+      "account_revision": "c18",
+      "can_use": false,
+      "request_id": null,
+      "request_kind": null,
+      "request_state": null,
+      "expires_at": null,
+      "next_action": "none"
+    }
+  }
+}

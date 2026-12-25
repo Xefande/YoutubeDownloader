@@ -1,0 +1,9 @@
+{
+  "urls": [
+    "https://youtu.be/YE7VzlLtp-4",
+    "https://www.youtube.com/watch?v=EXAMPLE0002"
+  ],
+  "quality": "2160p",
+  "output": "D:\\DL",
+  "idempotency_key": "edit-042"
+}

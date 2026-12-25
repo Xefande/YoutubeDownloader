@@ -1,0 +1,17 @@
+{
+  "mcpServers": {
+    "yt-downloader": {
+      "command": "C:\\Users\\Example\\AppData\\Local\\YTDownloader\\YTDownloader.exe",
+      "args": [
+        "mcp",
+        "--stdio",
+        "--allow-output",
+        "D:\\DL",
+        "--toolset",
+        "basic",
+        "--allow-account-profile",
+        "editor"
+      ]
+    }
+  }
+}

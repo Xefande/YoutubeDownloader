@@ -76,8 +76,11 @@ function New-BrandedShortcut {
     param([string]$Path, [string]$Target, [string]$WorkingDirectory, [string]$AppId, [string]$Description, [string]$IconPath)
     if (-not (Test-Path -LiteralPath $IconPath -PathType Leaf)) { throw "Shortcut icon is missing: $IconPath" }
     $existed = Test-Path -LiteralPath $Path
+    if ($existed -and ((Get-Item -LiteralPath $Path -Force).Attributes -band [IO.FileAttributes]::ReparsePoint)) { return }
     $shell = New-Object -ComObject WScript.Shell
     $shortcut = $shell.CreateShortcut($Path)
+    if ($existed -and (-not $shortcut.TargetPath -or
+            [IO.Path]::GetFullPath($shortcut.TargetPath) -ne [IO.Path]::GetFullPath($Target))) { return }
     $shortcut.TargetPath = $Target
     $shortcut.WorkingDirectory = $WorkingDirectory
     $shortcut.IconLocation = "$IconPath,0"
@@ -90,6 +93,7 @@ function New-BrandedShortcut {
 function Remove-OwnedShortcut {
     param([string]$Path, [string]$Target)
     if (-not (Test-Path -LiteralPath $Path -PathType Leaf)) { return }
+    if ((Get-Item -LiteralPath $Path -Force).Attributes -band [IO.FileAttributes]::ReparsePoint) { return }
     $shell = New-Object -ComObject WScript.Shell
     $shortcut = $shell.CreateShortcut($Path)
     if ($shortcut.TargetPath -and [IO.Path]::GetFullPath($shortcut.TargetPath) -eq [IO.Path]::GetFullPath($Target)) {
@@ -103,6 +107,7 @@ function Update-OwnedPinnedShortcuts {
     if (-not (Test-Path -LiteralPath $Directory -PathType Container)) { return }
     $shell = New-Object -ComObject WScript.Shell
     foreach ($file in Get-ChildItem -LiteralPath $Directory -Filter '*.lnk' -File) {
+        if ($file.Attributes -band [IO.FileAttributes]::ReparsePoint) { continue }
         $shortcut = $shell.CreateShortcut($file.FullName)
         if (-not $shortcut.TargetPath -or [IO.Path]::GetFullPath($shortcut.TargetPath) -ne [IO.Path]::GetFullPath($Target)) { continue }
         # Preserve pin order, filename, arguments, working directory and target.

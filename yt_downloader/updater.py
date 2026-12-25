@@ -2,14 +2,12 @@
 from __future__ import annotations
 
 import hashlib
-import json
 import ntpath
 import os
-import queue
 import shutil
 import stat
+import sys
 import tempfile
-import urllib.parse
 import urllib.request
 import zipfile
 from dataclasses import dataclass
@@ -17,10 +15,10 @@ from pathlib import Path, PurePosixPath
 from typing import Any, Callable
 
 from .app_paths import reload_yt_dlp
-
-DENO_WIN64_ZIP_URL = "https://github.com/denoland/deno/releases/latest/download/deno-x86_64-pc-windows-msvc.zip"
-YTDLP_PYPI_JSON_URL = "https://pypi.org/pypi/yt-dlp/json"
-FFMPEG_ESSENTIALS_ZIP_URL = "https://www.gyan.dev/ffmpeg/builds/ffmpeg-release-essentials.zip"
+from .tool_access import tool_access
+from .logging_adapter import LogSink
+from .update_sources import (DENO_WIN64_ZIP_URL, FFMPEG_ESSENTIALS_ZIP_URL,
+                             get_latest_ytdlp_wheel_info, native_archive_digest)
 
 
 @dataclass(frozen=True)
@@ -47,25 +45,21 @@ class UpdateResult:
 
     @property
     def label(self) -> str:
+        if self.success and tuple(item.name for item in self.components) == ("yt-dlp",):
+            return "Downloader updated"
         return {"success": "Tools updated", "warning": "Update needs attention", "error": "Update failed"}[self.status]
 
     @property
     def detail(self) -> str:
         if self.success:
+            if tuple(item.name for item in self.components) == ("yt-dlp",):
+                return "yt-dlp updated successfully."
             return "yt-dlp, Deno and FFmpeg tools updated successfully."
         return "; ".join(f"{item.name}: {item.detail}" for item in self.components
                          if not item.updated or item.restart_required)
 
 
-@dataclass(frozen=True)
-class WheelInfo:
-    version: str
-    url: str
-    filename: str
-    sha256: str
-
-
-def _download_with_progress(url: str, dest: Path, logq: queue.Queue[str], label: str, *,
+def _download_with_progress(url: str, dest: Path, logq: LogSink, label: str, *,
                             timeout: int = 60, sha256: str | None = None) -> None:
     """Do not expose incomplete downloads under the destination filename."""
     dest.parent.mkdir(parents=True, exist_ok=True)
@@ -96,7 +90,7 @@ def _download_with_progress(url: str, dest: Path, logq: queue.Queue[str], label:
                 raise RuntimeError(f"Incomplete {label} download: expected {total_bytes} bytes, received {downloaded}.")
             if not downloaded:
                 raise RuntimeError(f"The {label} download was empty.")
-            if sha256 and digest.hexdigest().lower() != sha256.lower():
+            if sha256 is not None and digest.hexdigest().lower() != sha256.lower():
                 raise RuntimeError(f"The {label} download does not match its published SHA-256 digest.")
             os.replace(staged, dest)
     finally:
@@ -135,9 +129,20 @@ def _safe_extract_all(archive: zipfile.ZipFile, destination: Path) -> None:
     archive.extractall(destination)
 
 
+def _check_destination(path: Path, *, directory: bool = False) -> None:
+    try:
+        info = path.lstat()
+    except FileNotFoundError:
+        return
+    expected_type = stat.S_ISDIR if directory else stat.S_ISREG
+    if not expected_type(info.st_mode) or getattr(info, "st_file_attributes", 0) & stat.FILE_ATTRIBUTE_REPARSE_POINT:
+        raise ValueError(f"Tool destination has an unexpected file type. Preserved: {path}")
+
+
 def _install_pydeps_from_wheel(wheel_path: Path, pydeps_dir: Path, *,
                               validate: Callable[[], Any] | None = None) -> Any:
     pydeps_dir.parent.mkdir(parents=True, exist_ok=True)
+    _check_destination(pydeps_dir, directory=True)
     work = Path(tempfile.mkdtemp(prefix=".pydeps-update-", dir=pydeps_dir.parent))
     staged, backup = work / "new", work / "backup"
     staged.mkdir()
@@ -169,6 +174,8 @@ def _install_pydeps_from_wheel(wheel_path: Path, pydeps_dir: Path, *,
 
 def _replace_tool_files(staged_files: list[Path], app_dir: Path) -> None:
     """Commit a tool family together, restoring every old file on failure."""
+    for source in staged_files:
+        _check_destination(app_dir / source.name)
     backup = Path(tempfile.mkdtemp(prefix=".tools-backup-", dir=app_dir))
     moved: list[tuple[Path, Path]] = []
     installed: list[Path] = []
@@ -203,57 +210,38 @@ def _replace_tool_files(staged_files: list[Path], app_dir: Path) -> None:
             shutil.rmtree(backup, ignore_errors=True)
 
 
-def _get_latest_ytdlp_wheel_info() -> WheelInfo:
-    with urllib.request.urlopen(YTDLP_PYPI_JSON_URL, timeout=30) as response:
-        data = json.loads(response.read().decode("utf-8"))
-    if not isinstance(data, dict) or not isinstance(data.get("info"), dict):
-        raise RuntimeError("Invalid yt-dlp release metadata from PyPI.")
-    version = data["info"].get("version")
-    if not isinstance(version, str) or not version:
-        raise RuntimeError("Could not determine latest yt-dlp version from PyPI JSON.")
-    releases = data.get("releases")
-    candidates = (releases.get(version) if isinstance(releases, dict) else None) or data.get("urls") or []
-    for item in candidates if isinstance(candidates, list) else []:
-        if not isinstance(item, dict) or item.get("packagetype") != "bdist_wheel":
-            continue
-        filename = str(item.get("filename") or "")
-        url = str(item.get("url") or "")
-        digests = item.get("digests")
-        digest = str(digests.get("sha256") or "") if isinstance(digests, dict) else ""
-        parsed = urllib.parse.urlparse(url)
-        if (filename.endswith("py3-none-any.whl") and "/" not in filename and "\\" not in filename
-                and ":" not in filename and parsed.scheme == "https" and parsed.hostname == "files.pythonhosted.org"
-                and len(digest) == 64 and all(c in "0123456789abcdefABCDEF" for c in digest)
-                and not item.get("yanked")):
-            return WheelInfo(version, url, filename, digest)
-    raise RuntimeError(f"No supported yt-dlp wheel with a SHA-256 digest found for {version}.")
+def update_tools(app_dir: Path, logq: LogSink) -> UpdateResult:
+    with tool_access(app_dir, exclusive=True):
+        return _update_tools(app_dir, logq)
 
 
-def update_tools(app_dir: Path, logq: queue.Queue[str]) -> UpdateResult:
-    app_dir.mkdir(parents=True, exist_ok=True)
+def _update_tools(app_dir: Path, logq: LogSink) -> UpdateResult:
     results: list[ToolUpdateResult] = []
     with tempfile.TemporaryDirectory(prefix=".update-", dir=app_dir) as tmp_name:
         tmp = Path(tmp_name)
         try:
             logq.put("Updating yt-dlp...")
-            wheel = _get_latest_ytdlp_wheel_info()
+            wheel = get_latest_ytdlp_wheel_info()
             wheel_path = tmp / wheel.filename
             _download_with_progress(wheel.url, wheel_path, logq, "yt-dlp", sha256=wheel.sha256)
+            pydeps = app_dir / "_pydeps"
             active = _install_pydeps_from_wheel(
-                wheel_path, app_dir / "_pydeps", validate=lambda: reload_yt_dlp(app_dir / "_pydeps"))
+                wheel_path, pydeps, validate=lambda: reload_yt_dlp(pydeps, expected_version=wheel.version))
             active_version = getattr(getattr(active, "version", None), "__version__", "unknown")
             results.append(ToolUpdateResult("yt-dlp", True, f"Active version: {active_version}"))
         except Exception as exc:
             results.append(ToolUpdateResult("yt-dlp", False, str(exc)))
 
-        for name, url, files in (
+        native_tools = (
             ("Deno", DENO_WIN64_ZIP_URL, ("deno.exe",)),
             ("FFmpeg", FFMPEG_ESSENTIALS_ZIP_URL, ("ffmpeg.exe", "ffprobe.exe", "ffplay.exe")),
-        ):
+        ) if sys.platform == "win32" else ()
+        for name, url, files in native_tools:
             try:
                 logq.put(f"Updating {name}...")
                 archive_path = tmp / f"{name}.zip"
-                _download_with_progress(url, archive_path, logq, name)
+                digest = native_archive_digest(url)
+                _download_with_progress(url, archive_path, logq, name, sha256=digest)
                 staged_files = []
                 for exe in files:
                     staged = tmp / exe
@@ -261,7 +249,7 @@ def update_tools(app_dir: Path, logq: queue.Queue[str]) -> UpdateResult:
                         raise RuntimeError(f"Could not find {exe} in the downloaded archive.")
                     staged_files.append(staged)
                 _replace_tool_files(staged_files, app_dir)
-                results.append(ToolUpdateResult(name, True, "Updated."))
+                results.append(ToolUpdateResult(name, True, f"Verified archive SHA-256: {digest}"))
             except Exception as exc:
                 results.append(ToolUpdateResult(name, False, str(exc)))
 

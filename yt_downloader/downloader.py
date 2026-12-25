@@ -32,24 +32,6 @@ def make_subtitle_renamer(logger: Any = None) -> ProgressHook:
     Download progress fires too early: renaming there invalidates paths still
     owned by yt-dlp, and splitting a video ID at '-' corrupts hyphenated IDs.
     """
-    def _rename_case_aware(path: Path, new_name: Path) -> None:
-        if str(path) == str(new_name) or not path.exists():
-            return
-        if str(path).lower() == str(new_name).lower():
-            temp_name = path.with_name(f"{path.name}.tmp-rename")
-            counter = 0
-            while temp_name.exists():
-                counter += 1
-                temp_name = path.with_name(f"{path.name}.{counter}.tmp-rename")
-            path.rename(temp_name)
-            try:
-                temp_name.rename(new_name)
-            except OSError:
-                temp_name.rename(path)
-                raise
-            return
-        path.rename(new_name)
-
     def _subtitle_renamer(event: dict[str, Any]) -> None:
         if event.get("status") != "finished" or event.get("postprocessor") != "MoveFiles":
             return
@@ -69,9 +51,19 @@ def make_subtitle_renamer(logger: Any = None) -> ProgressHook:
             base = path.stem[:-len(language_suffix)]
             new_name = path.with_name(f"{base}-{lang.upper()}{path.suffix}")
             try:
-                _rename_case_aware(path, new_name)
-                if new_name.exists():
-                    subtitle["filepath"] = str(new_name)
+                if not path.is_file():
+                    continue
+                subtitle["filepath"] = str(path)
+                # Reserve the destination exclusively on NTFS, APFS and FAT alike.
+                # Replacing an existing translation would lose the user's edits.
+                with new_name.open("xb"):
+                    pass
+                try:
+                    path.replace(new_name)
+                except OSError:
+                    new_name.unlink(missing_ok=True)
+                    raise
+                subtitle["filepath"] = str(new_name)
             except OSError as exc:
                 if logger is not None:
                     logger.warning(f"Could not normalize subtitle filename {path.name}: {exc}")
@@ -126,12 +118,12 @@ def build_download_plan(
         "progress_hooks": hooks,
     }
 
-    if ffmpeg_exe.exists():
+    if ffmpeg_exe.is_file():
         ydl_opts["ffmpeg_location"] = str(ffmpeg_exe.parent)
 
-    if deno_exe.exists():
+    if deno_exe.is_file():
         ydl_opts["js_runtimes"] = {"deno": {"path": str(deno_exe)}}
-        ydl_opts["remote_components"] = ["ejs:github"]
+        ydl_opts["remote_components"] = set()
 
     if not cfg.audio_only:
         ydl_opts["merge_output_format"] = choose_merge_output_format(cfg.merge_output_format, max_height)

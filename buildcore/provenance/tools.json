@@ -1,0 +1,65 @@
+{
+  "verified_on": "2026-12-24",
+  "platform": "Windows x86_64",
+  "artifacts": [
+    {
+      "tool": "Deno",
+      "version": "v2.9.10",
+      "url": "https://github.com/denoland/deno/releases/download/v2.9.10/deno-x86_64-pc-windows-msvc.zip",
+      "filename": "deno-x86_64-pc-windows-msvc.zip",
+      "sha256": "a450f28de01bcad49005eb4a1963883e871c19a0a1f642292882e5d079f3482d",
+      "verified_on": "2026-12-24"
+    },
+    {
+      "tool": "FFmpeg",
+      "version": "9.1",
+      "url": "https://www.gyan.dev/ffmpeg/builds/ffmpeg-release-essentials.zip",
+      "filename": "ffmpeg-release-essentials.zip",
+      "sha256": "b9bbbb3acece000cbeec994f856649354e52c773807841e78908374b24d658fd",
+      "verified_on": "2026-12-24"
+    },
+    {
+      "tool": "yt-dlp",
+      "version": "2026.12.12",
+      "url": "https://files.pythonhosted.org/packages/c8/b0/648ddb4e9c0a03af66f85e363f8034def1ca281c48e73118238e00676299/yt_dlp-2026.12.12-py3-none-any.whl",
+      "filename": "yt_dlp-2026.12.12-py3-none-any.whl",
+      "sha256": "76b13e5485f34841bf10807be1103bb9d8e0551c0aef9aedbfd0e8eb69d9d974",
+      "verified_on": "2026-12-24"
+    }
+  ],
+  "binaries": [
+    {
+      "name": "deno.exe",
+      "old_sha256": "924397800533d3eb0ed0c889b20ad70e18b970d93acd8135bc043f425e528266",
+      "sha256": "428008ea031e5de664a50d321e1f628bde45d6d40d333e861868b1af412340b2",
+      "version_output": "deno 2.9.10 (stable, release, x86_64-pc-windows-msvc)"
+    },
+    {
+      "name": "ffmpeg.exe",
+      "old_sha256": "3256173f3f8bffd7df12227c68adf68025edb1832273a9530688a7bb1ed8edec",
+      "sha256": "ed8f66cb877087a96f5bbb40a2944f0e764f2ad8870d5cb647360d912e62bc07",
+      "version_output": "ffmpeg version 9.1-essentials_build-www.gyan.dev Copyright (c) 2000-2026 the FFmpeg developers"
+    },
+    {
+      "name": "ffplay.exe",
+      "old_sha256": "befbbd00a25965365f7fb3eed6ad5aa5f805eb70fabc567883a006de3b26c06f",
+      "sha256": "b548206c6ecfef75675816c04eda3ca7414dea31ce02ddfc016fd804e0c6a897",
+      "version_output": "ffplay version 9.1-essentials_build-www.gyan.dev Copyright (c) 2003-2026 the FFmpeg developers"
+    },
+    {
+      "name": "ffprobe.exe",
+      "old_sha256": "f0d36ecbbdd3bcfac3efa078c96c7271c2e68b3810595552ac3b7f17e9a65c52",
+      "sha256": "df0199f606faa88e9ad192732a7c3987acfb647663534c297772e17730611a08",
+      "version_output": "ffprobe version 9.1-essentials_build-www.gyan.dev Copyright (c) 2007-2026 the FFmpeg developers"
+    }
+  ],
+  "verification": {
+    "Deno": "Archive SHA-256 matches both official GitHub release asset digest and published .sha256sum file.",
+    "FFmpeg": "Archive SHA-256 matches published Gyan essentials .zip.sha256 file.",
+    "yt-dlp": "Wheel SHA-256 matches the PyPI release metadata."
+  },
+  "smoke_checks": [
+    "Deno eval and all four version checks passed.",
+    "FFmpeg-generated local H.264 sample verified by FFprobe, 64x48 pixels."
+  ]
+}

@@ -6,13 +6,15 @@ from dataclasses import dataclass
 from tkinter import TclError, ttk
 
 COLORS = {
-    "bg": "#0E0F12",
-    "surface": "#181B20",
-    "surface_subtle": "#232831",
-    "border": "#38414D",
+    "line": "#263444",
+    "field": "#0E1620",
+    "bg": "#0B1119",
+    "surface": "#151F2B",
+    "surface_subtle": "#223143",
+    "border": "#35475C",
     "text": "#F4F7FB",
-    "muted": "#A8B3C2",
-    "primary": "#28E6B8",
+    "muted": "#B3C3D7",
+    "primary": "#42E1C4",
     "primary_pressed": "#13B890",
     "primary_text": "#031613",
     "selection": "#126B5F",
@@ -217,6 +219,72 @@ def configure_styles(window) -> None:
         foreground=[("disabled", COLORS["muted"])],
     )
 
+
+    # Short section labels and a single action color keep form controls distinct
+    # from tool status and machine integration actions.
+    style.configure("Empty.TLabel", background=COLORS["field"], foreground=COLORS["muted"], font=("Segoe UI", 10))
+    style.configure("Summary.TLabel", foreground=COLORS["text"], background=COLORS["surface_subtle"],
+                    font=("Segoe UI", 10, "bold"), padding=(9, 5))
+    style.configure("Title.TLabel", font=("Segoe UI", 15, "bold"))
+    style.configure("SectionTitle.TLabel", font=("Segoe UI", 12, "bold"))
+    for name in ("Muted.TLabel", "AppMuted.TLabel"):
+        style.configure(name, font=("Segoe UI", 9))
+    style.configure("Access.TCheckbutton", background=COLORS["bg"])
+    style.map("Access.TCheckbutton", background=[("!selected", COLORS["bg"]), ("selected", COLORS["bg"])])
+    style.configure("TEntry", padding=(7, 5), fieldbackground=COLORS["field"])
+    style.map("TEntry", fieldbackground=[("disabled", COLORS["surface_subtle"]), ("!disabled", COLORS["field"])],
+              bordercolor=[("focus", COLORS["primary"])])
+    style.configure("TCombobox", padding=(8, 6), arrowsize=14)
+    style.map("TCombobox", bordercolor=[("focus", COLORS["primary"]), ("active", COLORS["muted"])])
+    style.configure("Secondary.TButton", font=("Segoe UI", 10), padding=(12, 5), width=0)
+    style.configure("Mini.TButton", font=("Segoe UI", 9), padding=(9, 2), width=0,
+                    borderwidth=1, relief="flat", bordercolor=COLORS["border"],
+                    lightcolor=COLORS["border"], darkcolor=COLORS["border"])
+    style.map("Mini.TButton", background=[("active", COLORS["border"]), ("!disabled", COLORS["surface_subtle"])])
+    style.configure("Secondary.TMenubutton", foreground=COLORS["text"], background=COLORS["surface_subtle"],
+                    bordercolor=COLORS["border"], lightcolor=COLORS["border"], darkcolor=COLORS["border"],
+                    arrowcolor=COLORS["text"], relief="flat", font=("Segoe UI", 10), padding=(10, 5))
+    style.map("Secondary.TMenubutton", background=[("active", COLORS["border"]), ("!disabled", COLORS["surface_subtle"])])
+    style.configure("Primary.TButton", font=("Segoe UI", 12, "bold"), padding=(14, 9),
+                    foreground=COLORS["primary_text"], background=COLORS["primary"], focuscolor=COLORS["primary_text"])
+    style.map("Primary.TButton", background=[("disabled", "#16493F"),
+                                             ("pressed", COLORS["primary_pressed"]), ("active", "#57F1CA")],
+              foreground=[("disabled", "#B6E9DA"), ("!disabled", COLORS["primary_text"])])
+    for name, bg, fg in (("Footer", COLORS["bg"], COLORS["muted"]), ("Link", COLORS["surface"], COLORS["muted"]),
+                         ("Selected", COLORS["selection"], COLORS["text"]),
+                         ("Paste", COLORS["surface_subtle"], COLORS["primary"])):
+        style.configure(f"{name}.TButton", font=("Segoe UI", 9, "bold" if name in ("Paste", "Selected") else "normal"),
+                        width=0, padding=(12 if name == "Paste" else 7, 4), anchor="center", borderwidth=0,
+                        relief="flat", background=bg, foreground=fg, focuscolor=COLORS["primary"])
+        style.map(f"{name}.TButton", background=[("disabled", bg), ("active", COLORS["border"]), ("!disabled", bg)],
+                  foreground=[("disabled", COLORS["muted"]), ("active", COLORS["text"]), ("!disabled", fg)])
+    style.configure("Paste.TButton", font=("Segoe UI", 10, "bold"), padding=(12, 5), borderwidth=1,
+                    bordercolor=COLORS["border"], lightcolor=COLORS["border"], darkcolor=COLORS["border"])
+    for token, fill, ink in (("Guide", COLORS["bg"], COLORS["muted"]),
+                             ("GuideActive", COLORS["selection"], COLORS["text"])):
+        style.configure(f"{token}.TButton", font=("Segoe UI", 10, "bold"), anchor="w", padding=(14, 9),
+                        width=16, background=fill, foreground=ink, borderwidth=0)
+        style.map(f"{token}.TButton", background=[("active", COLORS["border"]), ("!disabled", fill)],
+                  foreground=[("active", COLORS["text"]), ("!disabled", ink)])
+    style.configure("Pinned.TCheckbutton", font=("Segoe UI", 9, "bold"), padding=0)
+    style.layout("Mode.TRadiobutton", style.layout("TButton"))
+    style.configure("Mode.TRadiobutton", font=("Segoe UI", 10, "bold"), width=0, anchor="center", padding=(4, 7),
+                    borderwidth=1, relief="flat", background=COLORS["surface_subtle"], focuscolor=COLORS["primary"])
+    for token in ("bordercolor", "lightcolor", "darkcolor"):
+        style.map("Mode.TRadiobutton", **{token: [("selected", COLORS["primary"]), ("focus", COLORS["text"]),
+                                                 ("active", COLORS["muted"]), ("!disabled", COLORS["border"])]})
+    style.map("Mode.TRadiobutton",
+              background=[("selected", COLORS["selection"]), ("active", COLORS["border"]),
+                          ("!selected", COLORS["surface_subtle"])],
+              foreground=[("disabled", COLORS["muted"]), ("selected", COLORS["text"]),
+                          ("active", COLORS["text"]), ("!selected", COLORS["muted"])])
+    style.configure("Horizontal.TScrollbar", background=COLORS["surface_subtle"], troughcolor=COLORS["field"],
+                    arrowcolor=COLORS["muted"], borderwidth=0, bordercolor=COLORS["field"],
+                    lightcolor=COLORS["surface_subtle"], darkcolor=COLORS["surface_subtle"])
+    style.configure("Transfer.Horizontal.TProgressbar", thickness=5, borderwidth=0, relief="flat",
+                    background=COLORS["primary"], troughcolor=COLORS["border"], bordercolor=COLORS["surface"],
+                    lightcolor=COLORS["primary"], darkcolor=COLORS["primary"])
+    window.option_add("*TCombobox*Listbox.font", ("Segoe UI", 10))
 
 @dataclass(frozen=True)
 class TitleBarStyleResult:

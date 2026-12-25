@@ -1,0 +1,179 @@
+{
+  "api_version": "1.0",
+  "cases": [
+    {
+      "id": "P01",
+      "schema": "ytd_add_language",
+      "case": "Pinned or invalid shortcut",
+      "payload": {
+        "profile": "editor",
+        "language": "en",
+        "revision": "r1"
+      },
+      "expected_valid": false
+    },
+    {
+      "id": "P02",
+      "schema": "ytd_add_language",
+      "case": "Pinned or invalid shortcut",
+      "payload": {
+        "profile": "editor",
+        "language": "Cs",
+        "revision": "r1"
+      },
+      "expected_valid": false
+    },
+    {
+      "id": "P03",
+      "schema": "ytd_add_language",
+      "case": "Pinned or invalid shortcut",
+      "payload": {
+        "profile": "editor",
+        "language": "cz",
+        "revision": "r1"
+      },
+      "expected_valid": false
+    },
+    {
+      "id": "P04",
+      "schema": "ytd_add_language",
+      "case": "Pinned or invalid shortcut",
+      "payload": {
+        "profile": "editor",
+        "language": "original",
+        "revision": "r1"
+      },
+      "expected_valid": false
+    },
+    {
+      "id": "P05",
+      "schema": "ytd_add_language",
+      "case": "Pinned or invalid shortcut",
+      "payload": {
+        "profile": "editor",
+        "language": "default",
+        "revision": "r1"
+      },
+      "expected_valid": false
+    },
+    {
+      "id": "P06",
+      "schema": "ytd_add_language",
+      "case": "Pinned or invalid shortcut",
+      "payload": {
+        "profile": "editor",
+        "language": "ALL",
+        "revision": "r1"
+      },
+      "expected_valid": false
+    },
+    {
+      "id": "P07",
+      "schema": "ytd_add_language",
+      "case": "Pinned or invalid shortcut",
+      "payload": {
+        "profile": "editor",
+        "language": ".*",
+        "revision": "r1"
+      },
+      "expected_valid": false
+    },
+    {
+      "id": "P08",
+      "schema": "ytd_add_language",
+      "case": "Pinned or invalid shortcut",
+      "payload": {
+        "profile": "editor",
+        "language": "ja_JP",
+        "revision": "r1"
+      },
+      "expected_valid": false
+    },
+    {
+      "id": "P09",
+      "schema": "ytd_add_language",
+      "case": "Pinned or invalid shortcut",
+      "payload": {
+        "profile": "editor",
+        "language": "--",
+        "revision": "r1"
+      },
+      "expected_valid": false
+    },
+    {
+      "id": "P10",
+      "schema": "ytd_add_language",
+      "case": "Pinned or invalid shortcut",
+      "payload": {
+        "profile": "editor",
+        "language": "",
+        "revision": "r1"
+      },
+      "expected_valid": false
+    },
+    {
+      "id": "P11",
+      "schema": "ytd_delete_profile",
+      "case": "Protected default",
+      "payload": {
+        "name": "default",
+        "revision": "r1"
+      },
+      "expected_valid": false
+    },
+    {
+      "id": "P12",
+      "schema": "ytd_create_profile",
+      "case": "No path in name",
+      "payload": {
+        "name": "../a",
+        "revision": "r1"
+      },
+      "expected_valid": false
+    },
+    {
+      "id": "P13",
+      "schema": "ytd_save_profile",
+      "case": "Missing file revision",
+      "payload": {
+        "name": "editor",
+        "settings": {
+          "mode": "mp3"
+        }
+      },
+      "expected_valid": false
+    },
+    {
+      "id": "P14",
+      "schema": "ytd_remove_language",
+      "case": "Profile must be explicit",
+      "payload": {
+        "language": "ja",
+        "revision": "r2"
+      },
+      "expected_valid": false
+    },
+    {
+      "id": "P15",
+      "schema": "ytd_download",
+      "case": "No login arguments",
+      "payload": {
+        "url": "https://youtu.be/YE7VzlLtp-4",
+        "auth": "auto"
+      },
+      "expected_valid": false
+    },
+    {
+      "id": "P16",
+      "schema": "ytd_download",
+      "case": "Wildcard must be an explicit switch",
+      "payload": {
+        "url": "https://youtu.be/YE7VzlLtp-4",
+        "subtitles": [
+          "all"
+        ]
+      },
+      "expected_valid": false
+    }
+  ]
+}

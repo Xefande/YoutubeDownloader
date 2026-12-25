@@ -7,6 +7,7 @@ from dataclasses import asdict, dataclass, field, fields
 from datetime import datetime
 from pathlib import Path
 
+from .app_paths import get_default_output_dir
 from .presets import AUDIO_PRESETS, AUDIO_TRACK_LANGS_UI, BITRATE_PRESETS_UI, QUALITY_PRESETS, SUB_LANGS_UI
 
 
@@ -33,6 +34,9 @@ class AppConfig:
     folder_template: str = "%(upload_date>%Y-%m-%d)s+%(title).120B"
     file_template: str = "%(id)s.%(ext)s"
     merge_output_format: str = "mp4"
+
+    # Distinguish this release's unedited installer template from a saved 1.5.0 file.
+    gui_first_run: bool = True
 
     def __post_init__(self) -> None:
         if self.subs_langs is None:
@@ -93,9 +97,8 @@ def _positive_int(value: object, default: int) -> int:
 
 
 def load_or_create_config(config_path: Path) -> AppConfig:
-    default_cfg = AppConfig()
-
     if not config_path.exists():
+        default_cfg = AppConfig(out_dir=get_default_output_dir())
         write_json(config_path, asdict(default_cfg))
         return default_cfg
 
@@ -111,7 +114,7 @@ def normalize_config(raw: dict) -> AppConfig:
     if not isinstance(raw, dict):
         raise ValueError("Settings must contain a JSON object.")
     raw = dict(raw)
-    default_cfg = AppConfig()
+    default_cfg = AppConfig(out_dir=get_default_output_dir())
 
     if "output_template" in raw and "file_template" not in raw:
         raw["file_template"] = raw["output_template"]
@@ -175,6 +178,7 @@ def normalize_config(raw: dict) -> AppConfig:
         raw["after"] = None
 
     raw["subs"] = _as_bool(raw.get("subs"), default_cfg.subs)
+    raw["gui_first_run"] = raw.get("gui_first_run") is True
     raw["open_folder_after"] = _as_bool(raw.get("open_folder_after"), default_cfg.open_folder_after)
     raw["audio_only"] = _as_bool(raw.get("audio_only"), default_cfg.audio_only)
     raw["concurrent_fragments"] = _positive_int(raw.get("concurrent_fragments"), default_cfg.concurrent_fragments)

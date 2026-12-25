@@ -1,0 +1,18 @@
+{
+  "FFmpeg": {
+    "version": "9.1",
+    "build_provider": "https://www.gyan.dev/ffmpeg/builds/",
+    "source_revision": "https://github.com/FFmpeg/FFmpeg/commit/74e4393595",
+    "official_source_tarball": "https://ffmpeg.org/releases/ffmpeg-9.1.tar.xz"
+  },
+  "Deno": {
+    "version": "2.9.10",
+    "release": "https://github.com/denoland/deno/releases/tag/v2.9.10",
+    "source": "https://github.com/denoland/deno/tree/v2.9.10"
+  },
+  "yt-dlp": {
+    "version": "2026.12.12",
+    "release": "https://github.com/yt-dlp/yt-dlp/releases/tag/2026.12.12",
+    "package": "https://pypi.org/project/yt-dlp/2026.12.12/"
+  }
+}

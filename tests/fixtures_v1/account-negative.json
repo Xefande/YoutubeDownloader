@@ -1,0 +1,217 @@
+{
+  "cases": [
+    {
+      "id": "Y01",
+      "schema": "ytd_account_connect",
+      "case": "Guest is immutable",
+      "payload": {
+        "profile": "default",
+        "account_revision": "c16",
+        "idempotency_key": "link-001"
+      },
+      "expected_valid": false
+    },
+    {
+      "id": "Y02",
+      "schema": "ytd_account_renew",
+      "case": "Guest is immutable",
+      "payload": {
+        "profile": "default",
+        "account_revision": "c17",
+        "idempotency_key": "renew-002"
+      },
+      "expected_valid": false
+    },
+    {
+      "id": "Y03",
+      "schema": "ytd_account_cancel",
+      "case": "Guest is immutable",
+      "payload": {
+        "profile": "default",
+        "request_id": "q_demo02"
+      },
+      "expected_valid": false
+    },
+    {
+      "id": "Y04",
+      "schema": "ytd_account_disconnect",
+      "case": "Guest is immutable",
+      "payload": {
+        "profile": "default",
+        "account_revision": "c17"
+      },
+      "expected_valid": false
+    },
+    {
+      "id": "Y05",
+      "schema": "ytd_account_connect",
+      "case": "Unexpected field password",
+      "payload": {
+        "profile": "editor",
+        "account_revision": "c16",
+        "idempotency_key": "link-001",
+        "password": "forbidden"
+      },
+      "expected_valid": false
+    },
+    {
+      "id": "Y06",
+      "schema": "ytd_account_connect",
+      "case": "Unexpected field cookie_file",
+      "payload": {
+        "profile": "editor",
+        "account_revision": "c16",
+        "idempotency_key": "link-001",
+        "cookie_file": "forbidden"
+      },
+      "expected_valid": false
+    },
+    {
+      "id": "Y07",
+      "schema": "ytd_account_connect",
+      "case": "Unexpected field approve",
+      "payload": {
+        "profile": "editor",
+        "account_revision": "c16",
+        "idempotency_key": "link-001",
+        "approve": true
+      },
+      "expected_valid": false
+    },
+    {
+      "id": "Y08",
+      "schema": "ytd_account_connect",
+      "case": "Unexpected field redirect_uri",
+      "payload": {
+        "profile": "editor",
+        "account_revision": "c16",
+        "idempotency_key": "link-001",
+        "redirect_uri": "forbidden"
+      },
+      "expected_valid": false
+    },
+    {
+      "id": "Y09",
+      "schema": "ytd_download",
+      "case": "Missing profile",
+      "payload": {
+        "url": "https://youtu.be/YE7VzlLtp-4",
+        "quality": "2160p",
+        "mode": "video_only",
+        "output": "D:\\DL",
+        "require_account": true,
+        "account_revision": "c17"
+      },
+      "expected_valid": false
+    },
+    {
+      "id": "Y10",
+      "schema": "ytd_download",
+      "case": "Missing require_account",
+      "payload": {
+        "url": "https://youtu.be/YE7VzlLtp-4",
+        "quality": "2160p",
+        "mode": "video_only",
+        "output": "D:\\DL",
+        "profile": "editor",
+        "account_revision": "c17"
+      },
+      "expected_valid": false
+    },
+    {
+      "id": "Y11",
+      "schema": "ytd_download",
+      "case": "Contradictory guard",
+      "payload": {
+        "url": "https://youtu.be/YE7VzlLtp-4",
+        "quality": "2160p",
+        "mode": "video_only",
+        "output": "D:\\DL",
+        "profile": "editor",
+        "require_account": true,
+        "account_revision": "c17",
+        "guest": true
+      },
+      "expected_valid": false
+    },
+    {
+      "id": "Y12",
+      "schema": "ytd_probe",
+      "case": "Guest cannot use linked session",
+      "payload": {
+        "url": "https://youtu.be/YE7VzlLtp-4",
+        "profile": "default",
+        "require_account": true
+      },
+      "expected_valid": false
+    },
+    {
+      "id": "Y13",
+      "schema": "ytd_account_disconnect",
+      "case": "Missing revision",
+      "payload": {
+        "profile": "editor"
+      },
+      "expected_valid": false
+    },
+    {
+      "id": "Y14",
+      "schema": "ytd_account_status",
+      "case": "Malformed request ID",
+      "payload": {
+        "profile": "editor",
+        "request_id": "q_x"
+      },
+      "expected_valid": false
+    },
+    {
+      "id": "Y15",
+      "schema": "data",
+      "case": "Unexpected or invalid email",
+      "payload": {
+        "schema_version": "1.0",
+        "operation": "account_connect",
+        "status": "completed",
+        "exit_code": 0,
+        "error": null,
+        "data": {
+          "profile": "editor",
+          "state": "unlinked",
+          "account_revision": "c16",
+          "can_use": false,
+          "request_id": "q_demo01",
+          "request_kind": "connect",
+          "request_state": "pending",
+          "expires_at": "2026-12-24T11:10:00Z",
+          "next_action": "approve_locally",
+          "email": "forbidden"
+        }
+      },
+      "expected_valid": false
+    },
+    {
+      "id": "Y16",
+      "schema": "data",
+      "case": "Unexpected or invalid expires_at",
+      "payload": {
+        "schema_version": "1.0",
+        "operation": "account_connect",
+        "status": "completed",
+        "exit_code": 0,
+        "error": null,
+        "data": {
+          "profile": "editor",
+          "state": "unlinked",
+          "account_revision": "c16",
+          "can_use": false,
+          "request_id": "q_demo01",
+          "request_kind": "connect",
+          "request_state": "pending",
+          "expires_at": null,
+          "next_action": "approve_locally"
+        }
+      },
+      "expected_valid": false
+    }
+  ]
+}

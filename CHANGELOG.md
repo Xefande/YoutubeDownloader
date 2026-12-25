@@ -1,5 +1,34 @@
 # Changelog
 
+## 1.5.1 - Windows x64
+
+This update combines the 1.5.0 download and tool management changes with the new 1.5.1 interface and automation features. It replaces the multi-file installation process with a single installer.
+
+### Downloads, profiles and automation
+
+- **Downloads without sign-in.** Paste one YouTube link per line. A new installation starts with video and audio, up to 4K, the default audio track, no bitrate limit and English subtitles. Updates keep your saved choices.
+- **Check before saving.** Select **Check download** to see available quality, planned files and missing tracks. With 4K selected, the automatic fallback tries 1440p, then 1080p.
+- **Pick the tracks you want.** Save video with sound, silent video, audio only or subtitles. For a specific language or mix, paste one link and choose **Audio only → Scan tracks → Use track**. You can also select multiple audio tracks.
+- **Local profiles.** Use **Profile → + Add profile…** to save preferences and extra languages. You can optionally link a YouTube session to a named profile. The `default` profile always works without a linked account.
+- **CLI and MCP.** Automate downloads, check jobs and manage tools from a local terminal or an MCP client. The CLI provides JSON results with file paths and actual resolution. The basic MCP configuration exposes five tools. Additional operations require the appropriate permissions.
+
+### Fixes and bundled tools
+
+- Changing subtitles keeps the selected audio track. Editing the link or options marks the previous download plan as outdated.
+- The app verifies video dimensions and checks for incomplete downloads. Retrying a failed subtitle no longer creates a second copy of the finished video.
+- Setup preserves unrelated files when names clash. Older tool updates no longer take precedence over newer bundled versions.
+- Includes yt-dlp **2026.12.12**, EJS **0.9.0**, Deno **2.9.10** and FFmpeg **9.1**.
+
+### Download verification
+
+Installer **`YouTube-Downloader-Setup.exe`** (190,881,376 bytes). Check the SHA-256 digest before running it.
+
+```text
+d93c0b018cdcaea0809c7706e099d8e30fcc1f8155c95d7024f737db82e4950d
+```
+
+The installer uses a self-signed Xefande certificate. Windows may show a publisher warning. See the [installation guide](README.md) and [Hungarian release notes](docs/releases/v1.5.1_HU.md).
+
 ## 1.4.1b - 2026-10-22
 
 - Add self-signed Authenticode signatures as **Xefande** to `YTDownloader.exe`, `install.ps1` and `shortcuts.ps1` in the official release ZIP.

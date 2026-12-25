@@ -1,103 +1,76 @@
-<img src="yt_downloader/assets/logo-256.png" alt="YouTube Downloader logo" width="96" height="96">
+<img src="yt_downloader/assets/logo-256.png" alt="YouTube Downloader" width="88" height="88">
 
 # YouTube Downloader
 
-A free, ad-free Windows app for downloading YouTube VODs, audio and subtitles. Built for streamers, video editors and localization teams who want their files ready to work with.
+**1.5.1 · Windows x64** · Free and ad-free
 
-**Version 1.4.1b** · **Windows 10/11 x64** · **No Python installation needed for the release ZIP**
+Save YouTube videos, individual audio tracks and subtitles. Paste several links into the desktop app, run one command or connect a local AI assistant. Public downloads work without signing in. Only save media you own or have permission to download.
 
-**Official website:** [youtubedownloader.xefande.com](https://youtubedownloader.xefande.com/)
+[Windows releases](https://github.com/Xefande/YoutubeDownloader/releases) · [What's new and SHA-256](CHANGELOG.md) · [Website](https://youtubedownloader.xefande.com/) · [Report an issue](https://github.com/Xefande/YoutubeDownloader/issues)
 
-[Download for Windows](https://github.com/Xefande/YoutubeDownloader/releases/latest) · [Changelog](CHANGELOG.md) · [Report an issue](https://github.com/Xefande/YoutubeDownloader/issues)
+## Install or update
 
-## Get started
+1. Open **Releases**. Under **Assets** for version 1.5.1, choose **YouTube-Downloader-Setup.exe**. GitHub's automatic source archives are for developers. If only source archives are listed, the installer has not been published yet.
+2. Check the [SHA-256 digest](CHANGELOG.md) against `Get-FileHash .\YouTube-Downloader-Setup.exe -Algorithm SHA256` in PowerShell. The installer uses a self-signed Xefande certificate, so Windows may display a publisher warning. Only run a file you trust.
+3. Finish active downloads and close the app. Choose **Install** or **Update**, then **Open app**. You can update in place. The installer includes Python, yt-dlp, Deno and FFmpeg.
+4. **Paste links** takes one video per line. Use **Browse…** to pick a destination, **Check download** to see available quality and files, then **Download video**. **Open folder** takes you to the results.
 
-1. Download `YouTube-Downloader-v1.4.1b-win64.zip` from [Releases](https://github.com/Xefande/YoutubeDownloader/releases).
-2. Extract the complete ZIP and run `Install.cmd`.
-3. Open **YouTube Downloader** from the Desktop or Start Menu.
-4. Paste your YouTube links, one per line, and choose an output folder.
-5. Select video quality or audio-only mode. Choose an audio language and subtitle languages if needed.
-6. Click **Start download** and let the app process the list.
+![YouTube Downloader 1.5.1 showing links, video and audio settings, subtitles and destination](docs/ui/v1.5.1.png)
 
-For portable use, keep the extracted package together and run `app\YTDownloader.exe` directly. The release includes Deno and the FFmpeg tools needed for extraction, merging and audio conversion.
+## Choose what to save
 
+- **Video + audio** starts at up to 4K with the default audio track, no bitrate limit and English subtitles on a fresh install. If 4K is unavailable, the automatic setting tries 1440p and then 1080p. Updates keep saved choices.
+- **Audio only** saves a soundtrack. For a particular track, paste a single link, choose **Scan tracks**, select a row and click **Use track**. Use **Multiple tracks** for several audio streams.
+- **Video only** exports a silent video. **Subtitles** saves caption files separately. The available tracks and languages depend on the source.
+- **Profile → + Add profile…** lets you save preferences under a name. Add extra languages in **Settings → Languages**. The `default` profile always runs without a linked account. Named profiles can optionally use an approved local YouTube session.
+- **Jobs & files** shows individual results. If a link or setting changes, run **Check download** again. Use **Update tools** to review tool updates after active jobs finish.
 
-<img width="1407" height="790" alt="image" src="https://github.com/user-attachments/assets/2a25b0c1-336e-4b42-89c8-d2b170ee422a" />
+Open **Guides** or press **F1** for offline help. [English user guide](docs/USER_GUIDE.md) · [Magyar útmutató](docs/USER_GUIDE_HU.md) · [Magyar kiadási jegyzet](docs/releases/v1.5.1_HU.md)
 
+## Connect an assistant or another program
 
-## What you can do
+Choose either interface. Both use the installed `YTDownloader.exe`. Attaching instructions to a chat gives it no access to your computer by itself.
 
-- **Download a batch of videos.** Paste multiple links, including a list of 50, and start them together. Videos are processed in sequence; playlist links are supported too.
-- **Choose your video quality.** Use Best available, 480p, 720p, 1080p, 1440p or 2160p/4K presets. The app selects from the formats available on YouTube.
-- **Keep long VODs.** There is no built-in video-duration limit. The complete recording must be available from YouTube, with enough free disk space for the download and merge.
-- **Select a preferred audio language.** Choose one language for a video's audio track. If a suitable track is unavailable, another available track may be used.
-- **Download several subtitle languages.** Select multiple languages at once. Uploaded and automatic captions are requested where available and saved as separate files.
-- **Export audio.** Use M4A-preferred downloading without conversion, or convert to MP3 with FFmpeg.
-- **Manage storage.** Select a lower resolution or an available lower-bitrate video format. Bitrate presets range from 2 to 40 Mbps, with a No limit option.
-- **Organize your files.** Choose the destination in the app. By default, each video gets a folder named with its upload date and title, and media files use the video ID.
+| Interface | Getting started |
+| --- | --- |
+| Local terminal or CLI | **Guides → AI command → Copy AI instructions**. Paste into an assistant that can run commands on this PC and add your task. **Show AI file** locates the portable [AI_COMMAND.md](docs/AI_COMMAND.md). |
+| Local MCP client | **Guides → MCP config**. Select Codex, VS Code or JSON, then **Copy MCP config**. Merge the entry into your client's configuration, check the permitted output folder and restart the client. The basic stdio server offers five tools. |
 
-The interface is in English. Available content languages: **English (EN), German (DE), Hungarian (HU), Italian (IT), French (FR), Spanish (ES), Slovak (SK), Czech (CZ) and Polish (PL)**.
+Try asking your connected assistant to list the available tracks for a video before saving it. Do not send passwords, cookies or session files to an assistant.
 
-Audio selection uses one preferred language per video. Subtitles can use several selected languages in the same download. Availability depends on the video; the app does not translate or create missing tracks.
+For an offline check in PowerShell, use the installed program.
 
-## Everyday controls
+```powershell
+$exe = Join-Path $env:LOCALAPPDATA 'YTDownloader\YTDownloader.exe'
+& $exe --version --json
+& $exe capabilities --json
+```
 
-- Follow progress and results in the activity log, including warnings, partial downloads and cancellation.
-- Use **Ctrl+Enter** to start and **Esc** to request cancellation. An active network request or conversion may need to finish before the app stops.
-- Use **After date** to filter videos by upload date.
-- Enable **Dry-run** to check extraction without downloading media.
-- Use **Update tools** to refresh yt-dlp, Deno, FFmpeg, FFprobe and FFplay when extraction or format selection needs an update.
+[CLI and MCP reference](docs/AGENT_INTEGRATION.md) · [Magyar parancslista](docs/AGENT_INTEGRATION_HU.md) · [Technical guide](docs/TECHNICAL_GUIDE.md) · [Python MCP client](scripts/client_example.py) · [C# CLI client](scripts/ClientExample.cs) · [MCP template](examples/agent-stdio.json)
 
-Download history is stored in `.ytdlp_archive.txt` inside the output folder to help skip videos already downloaded there. Use a different output folder when you want another quality or language version of the same video.
+## Repair and removal
 
-Advanced folder and filename patterns can be changed through `folder_template` and `file_template` in `vod_downloader.config.json`. Close the app before editing that file.
+Run Setup again and select **Repair**. To remove the app, close it and choose **Settings → Apps → Installed apps → YouTube Downloader → Uninstall** in Windows. Downloads and saved preferences remain on disk. A new installation requires fresh approval for linked accounts.
 
-## Install, upgrade or remove
+## For developers
 
-The installer uses `%LOCALAPPDATA%\YTDownloader` and creates **YouTube Downloader** shortcuts. The window title is **Xefande's Vod Downloader**.
+Use Python 3.12 x64 on Windows. From the repository root in PowerShell, run
 
-**Upgrading:** close the running app, extract the new release and run its `Install.cmd`. Existing settings and downloads are preserved. There is no need to uninstall first.
+```powershell
+py -3.12 -m venv .venv
+.\.venv\Scripts\python.exe -m pip install -r requirements.txt
+.\.venv\Scripts\python.exe vod_downloader.py --version --json
+.\.venv\Scripts\python.exe vod_downloader.py
+```
 
-**Removing:** close the app and run `Uninstall.cmd` from the current release package. It removes the managed application files and shortcuts while keeping settings, downloads and updated Python tools.
+Run `.\Build.cmd` for an unsigned developer build. Keep `dist\YTDownloader.exe` together with its `docs` and `examples` folders. Third-party tool binaries are excluded from Git. Use **Update tools** for a source run or development build. The separate publisher build requires verified vendor files, the previous release archive and the publisher's signing key.
 
-**Update tools** updates the download components. To update the application itself, install a newer release ZIP.
+Run the test suite with `powershell -NoProfile -ExecutionPolicy Bypass -File scripts/run_tests.ps1 -PythonExecutable .\.venv\Scripts\python.exe`. For release tooling tests install `requirements-build.txt`. Media integration tests use locally supplied FFmpeg and FFprobe in `buildcore/app`. Some tests require the .NET SDK.
 
-The **1.4.1b release ZIP** includes self-signed Authenticode signatures as **Xefande** on the application and its PowerShell installer scripts, plus the public `publisher.cer` certificate. The private key is not included. This is a self-declared publisher identity; Windows does not automatically trust it, so SmartScreen warnings may still appear. The installer does not add the certificate to Windows trust stores.
-
-## A few useful details
-
-**Why MKV for 1440p and 4K?** The high-resolution presets use MKV to combine the available video and audio streams. The lower-resolution presets prefer H.264 video and AAC audio in MP4, with fallbacks when those formats are unavailable.
-
-**Does a bitrate setting guarantee a file size?** It filters available source formats rather than re-encoding the video. The final size depends on duration, video and audio, and a very restrictive setting may leave no suitable format.
-
-**Missing audio, subtitles or formats?** Try **Update tools**, then check whether the requested content is available on that video. YouTube restrictions, rate limits and network conditions can affect downloads. For a rate-limit response, wait before retrying.
+For this release, cross-user isolation on a second Windows account and access to a real private YouTube video remain unverified. Keep private links and account data out of issue reports.
 
 ## Support and contact
 
 If the app helps with your work, you can [support development on the website](https://youtubedownloader.xefande.com/#support).
 
 Have an idea for a custom app, website, Discord bot or game? [Get in touch](mailto:software@xefande.com), or explore more free tools from [Xefande Software Development](https://software.xefande.com/).
-
-## For developers
-
-Use **Windows x64 and Python 3.12 x64**. Clone this repository or download its source ZIP, then open a terminal in the project folder.
-
-To run the application from source:
-
-```powershell
-py -3.12 -m venv .venv
-.\.venv\Scripts\python.exe -m pip install -r requirements.txt
-.\.venv\Scripts\python.exe vod_downloader.py
-```
-
-To build the Windows executable:
-
-```powershell
-.\Build.cmd
-```
-
-`Build.cmd` creates a `.venv-build` environment, installs the pinned dependencies and produces **`dist\YTDownloader.exe`**, including the application icon and version information. Use **Update tools** before the first download from a source run or a source-built EXE to obtain Deno and FFmpeg.
-
-The `buildcore/` folder contains the installer and uninstaller source files and a default configuration. Those scripts require a complete release payload in their `app/` folder. `Build.cmd` builds the standalone EXE; it does not assemble the installer ZIP.
-
-Source builds produce an **unsigned** developer EXE with display version `1.4.1b` and numeric Windows version `1.4.1.2`. The official release ZIP is signed separately as Xefande; rebuilding the source does not reproduce that signature.

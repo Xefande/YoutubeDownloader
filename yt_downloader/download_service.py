@@ -1,16 +1,16 @@
 """Download execution boundary: no Tk objects, event loop, or widget access."""
 from __future__ import annotations
 
-import queue
 import threading
 from dataclasses import dataclass
 from pathlib import Path
 from typing import Any, Callable, Literal
 
-from .app_paths import get_yt_dlp
+from .app_paths import get_tool_path, get_yt_dlp
 from .config import AppConfig
 from .downloader import ProgressHook, build_download_plan
-from .logging_adapter import QueueLogger
+from .logging_adapter import LogSink, QueueLogger
+from .tool_access import tool_access
 
 DownloadStatus = Literal["success", "warning", "error", "cancelled"]
 
@@ -32,7 +32,7 @@ class DownloadCancelled(Exception):
 
 
 class DownloadService:
-    def __init__(self, app_dir: Path, log_queue: queue.Queue[str], *,
+    def __init__(self, app_dir: Path, log_queue: LogSink, *,
                  engine_factory: Callable[[dict[str, Any]], Any] | None = None):
         self.app_dir = app_dir
         self.log_queue = log_queue
@@ -81,27 +81,28 @@ class DownloadService:
             check_cancelled()
             if not urls or any(not isinstance(url, str) or not url.strip() for url in urls):
                 raise ValueError("Provide at least one non-empty URL.")
-            plan = build_download_plan(
-                cfg=cfg, app_dir=self.app_dir, deno_exe=self.app_dir / "deno.exe",
-                ffmpeg_exe=self.app_dir / "ffmpeg.exe", logger=logger,
-                progress_hooks=[on_progress], dry_run=dry_run,
-            )
-            out_dir = plan.out_dir
-            if not dry_run:
-                out_dir.mkdir(parents=True, exist_ok=True)
-            options = dict(plan.ydl_opts)
-            options["postprocessor_hooks"] = [on_postprocess, *options.get("postprocessor_hooks", [])]
-            original_filter = options["match_filter"]
+            with tool_access(self.app_dir, exclusive=False):
+                plan = build_download_plan(
+                    cfg=cfg, app_dir=self.app_dir, deno_exe=get_tool_path("deno", self.app_dir),
+                    ffmpeg_exe=get_tool_path("ffmpeg", self.app_dir), logger=logger,
+                    progress_hooks=[on_progress], dry_run=dry_run,
+                )
+                out_dir = plan.out_dir
+                if not dry_run:
+                    out_dir.mkdir(parents=True, exist_ok=True)
+                options = dict(plan.ydl_opts)
+                options["postprocessor_hooks"] = [on_postprocess, *options.get("postprocessor_hooks", [])]
+                original_filter = options["match_filter"]
 
-            def match_filter(info: dict[str, Any], *, incomplete: bool):
+                def match_filter(info: dict[str, Any], *, incomplete: bool):
+                    check_cancelled()
+                    return original_filter(info, incomplete=incomplete)
+
+                options["match_filter"] = match_filter
+                factory = self.engine_factory or get_yt_dlp(self.app_dir / "_pydeps").YoutubeDL
                 check_cancelled()
-                return original_filter(info, incomplete=incomplete)
-
-            options["match_filter"] = match_filter
-            factory = self.engine_factory or get_yt_dlp(self.app_dir / "_pydeps").YoutubeDL
-            check_cancelled()
-            with factory(options) as engine:
-                return_code = engine.download(list(urls))
+                with factory(options) as engine:
+                    return_code = engine.download(list(urls))
             check_cancelled()
             if return_code or logger.error_count:
                 return result("warning" if completed else "error", "Completed with errors" if completed else "Failed",
@@ -117,7 +118,8 @@ class DownloadService:
             return result("success", "Dry run complete" if dry_run else "Completed", detail)
         except DownloadCancelled:
             return result("cancelled", "Cancelled", f"Download cancelled. {len(completed)} media item(s) completed.")
-        except Exception as exc:
+        except Exception:
             if cancel_event.is_set():
                 return result("cancelled", "Cancelled", f"Download cancelled. {len(completed)} media item(s) completed.")
-            return result("warning" if completed else "error", "Completed with errors" if completed else "Failed", str(exc))
+            return result("warning" if completed else "error", "Completed with errors" if completed else "Failed",
+                          "Check the source, output folder and download tools.")

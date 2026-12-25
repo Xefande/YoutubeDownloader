@@ -1,0 +1,1174 @@
+{
+  "api_version": "1.0",
+  "note": "Intentionally invalid synthetic fixtures for offline schema checks only. The validator must enforce date formats. Never submit to live services.",
+  "cases": [
+    {
+      "id": "N01",
+      "direction": "input",
+      "tool": "ytd_download",
+      "expected_valid": false,
+      "payload": {}
+    },
+    {
+      "id": "N02",
+      "direction": "input",
+      "tool": "ytd_download",
+      "expected_valid": false,
+      "payload": {
+        "url": "invalid"
+      }
+    },
+    {
+      "id": "N03",
+      "direction": "input",
+      "tool": "ytd_download",
+      "expected_valid": false,
+      "payload": {
+        "url": "https://youtube.com.invalid/x"
+      }
+    },
+    {
+      "id": "N04",
+      "direction": "input",
+      "tool": "ytd_download",
+      "expected_valid": false,
+      "payload": {
+        "url": "https://youtu.be/YE7VzlLtp-4",
+        "mode": "video_only",
+        "audio_lang": "en"
+      }
+    },
+    {
+      "id": "N05",
+      "direction": "input",
+      "tool": "ytd_download",
+      "expected_valid": false,
+      "payload": {
+        "url": "https://youtu.be/YE7VzlLtp-4",
+        "mode": "mp3",
+        "quality": "2160p"
+      }
+    },
+    {
+      "id": "N06",
+      "direction": "input",
+      "tool": "ytd_download",
+      "expected_valid": false,
+      "payload": {
+        "url": "https://youtu.be/YE7VzlLtp-4",
+        "mode": "subtitles"
+      }
+    },
+    {
+      "id": "N07",
+      "direction": "input",
+      "tool": "ytd_download",
+      "expected_valid": false,
+      "payload": {
+        "url": "https://youtu.be/YE7VzlLtp-4",
+        "mode": "subtitles",
+        "subtitles": []
+      }
+    },
+    {
+      "id": "N08",
+      "direction": "input",
+      "tool": "ytd_download",
+      "expected_valid": false,
+      "payload": {
+        "url": "https://youtu.be/YE7VzlLtp-4",
+        "quality": "999p"
+      }
+    },
+    {
+      "id": "N09",
+      "direction": "input",
+      "tool": "ytd_download",
+      "expected_valid": false,
+      "payload": {
+        "url": "https://youtu.be/YE7VzlLtp-4",
+        "quality": "best",
+        "fallback": "exact"
+      }
+    },
+    {
+      "id": "N10",
+      "direction": "input",
+      "tool": "ytd_download",
+      "expected_valid": false,
+      "payload": {
+        "url": "https://youtu.be/YE7VzlLtp-4",
+        "subtitles": [
+          "en",
+          "en"
+        ]
+      }
+    },
+    {
+      "id": "N11",
+      "direction": "input",
+      "tool": "ytd_download",
+      "expected_valid": false,
+      "payload": {
+        "url": "https://youtu.be/YE7VzlLtp-4",
+        "auth": "C:/session.txt"
+      }
+    },
+    {
+      "id": "N12",
+      "direction": "input",
+      "tool": "ytd_download",
+      "expected_valid": false,
+      "payload": {
+        "url": "https://youtu.be/YE7VzlLtp-4",
+        "cookie": "secret"
+      }
+    },
+    {
+      "id": "N13",
+      "direction": "input",
+      "tool": "ytd_download",
+      "expected_valid": false,
+      "payload": {
+        "url": "https://youtu.be/YE7VzlLtp-4",
+        "output": "relative"
+      }
+    },
+    {
+      "id": "N14",
+      "direction": "input",
+      "tool": "ytd_download",
+      "expected_valid": false,
+      "payload": {
+        "url": "https://youtu.be/YE7VzlLtp-4",
+        "scope": "playlist"
+      }
+    },
+    {
+      "id": "N15",
+      "direction": "input",
+      "tool": "ytd_download",
+      "expected_valid": false,
+      "payload": {
+        "url": "https://youtu.be/YE7VzlLtp-4",
+        "playlist_limit": 99
+      }
+    },
+    {
+      "id": "N16",
+      "direction": "input",
+      "tool": "ytd_download",
+      "expected_valid": false,
+      "payload": {
+        "url": "https://youtu.be/YE7VzlLtp-4",
+        "wait_seconds": 31
+      }
+    },
+    {
+      "id": "N17",
+      "direction": "input",
+      "tool": "ytd_download_batch",
+      "expected_valid": false,
+      "payload": {
+        "urls": []
+      }
+    },
+    {
+      "id": "N18",
+      "direction": "input",
+      "tool": "ytd_update_tools",
+      "expected_valid": false,
+      "payload": {
+        "component": "untrusted"
+      }
+    },
+    {
+      "id": "N19",
+      "direction": "input",
+      "tool": "ytd_update_tools",
+      "expected_valid": false,
+      "payload": {
+        "url": "https://example.invalid/tools.zip"
+      }
+    },
+    {
+      "id": "N20",
+      "direction": "input",
+      "tool": "ytd_save_settings",
+      "expected_valid": false,
+      "payload": {
+        "revision": "r",
+        "changes": {
+          "auth": "auto"
+        }
+      }
+    },
+    {
+      "id": "N21",
+      "direction": "output",
+      "operation": "download",
+      "expected_valid": false,
+      "payload": {
+        "schema_version": "1.0",
+        "operation": "download",
+        "job_id": "job_01JK2VZ9",
+        "status": "completed",
+        "exit_code": 0,
+        "error": null,
+        "warnings": [],
+        "next": null,
+        "dry_run": false,
+        "summary": {
+          "total": 1,
+          "completed": 1,
+          "reused": 0,
+          "planned": 0,
+          "skipped": 0,
+          "failed": 0,
+          "partial": 0,
+          "cancelled": 0
+        },
+        "items": [
+          {
+            "index": 0,
+            "input_index": 0,
+            "video_id": "YE7VzlLtp-4",
+            "status": "completed",
+            "mode": "video_only",
+            "requested_quality": "2160p",
+            "selected_quality": "1440p",
+            "tried_qualities": [
+              "2160p",
+              "1440p"
+            ],
+            "fallback_reason": "QUALITY_UNAVAILABLE",
+            "file_path": "D:\\DL\\Demo\\YE7VzlLtp-4.video-only.1440p.mp4",
+            "size_bytes": 27100482,
+            "width": 2560,
+            "height": 1440,
+            "resolution": "2560x1440",
+            "has_video": true,
+            "has_audio": true,
+            "audio_language": null,
+            "subtitles": [],
+            "warnings": [
+              "QUALITY_FALLBACK"
+            ],
+            "error": null,
+            "artifacts": [
+              {
+                "kind": "video",
+                "file_path": "D:\\DL\\Demo\\YE7VzlLtp-4.video-only.1440p.mp4",
+                "size_bytes": 27100482,
+                "streams": [
+                  {
+                    "index": 0,
+                    "type": "video",
+                    "codec": "h264",
+                    "track_id": null,
+                    "language": null,
+                    "role": null,
+                    "default": false
+                  }
+                ]
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "id": "N22",
+      "direction": "output",
+      "operation": "download",
+      "expected_valid": false,
+      "payload": {
+        "schema_version": "1.0",
+        "operation": "download",
+        "job_id": "job_01JK2VZ9",
+        "status": "completed",
+        "exit_code": 0,
+        "error": null,
+        "warnings": [],
+        "next": null,
+        "dry_run": false,
+        "summary": {
+          "total": 1,
+          "completed": 1,
+          "reused": 0,
+          "planned": 0,
+          "skipped": 0,
+          "failed": 0,
+          "partial": 0,
+          "cancelled": 0
+        },
+        "items": [
+          {
+            "index": 0,
+            "input_index": 0,
+            "video_id": "YE7VzlLtp-4",
+            "status": "completed",
+            "mode": "video_only",
+            "requested_quality": "2160p",
+            "selected_quality": "1440p",
+            "tried_qualities": [
+              "2160p",
+              "1440p"
+            ],
+            "fallback_reason": "QUALITY_UNAVAILABLE",
+            "file_path": "D:\\DL\\Demo\\YE7VzlLtp-4.video-only.1440p.mp4",
+            "size_bytes": 27100482,
+            "width": 0,
+            "height": 1440,
+            "resolution": "2560x1440",
+            "has_video": true,
+            "has_audio": false,
+            "audio_language": null,
+            "subtitles": [],
+            "warnings": [
+              "QUALITY_FALLBACK"
+            ],
+            "error": null,
+            "artifacts": [
+              {
+                "kind": "video",
+                "file_path": "D:\\DL\\Demo\\YE7VzlLtp-4.video-only.1440p.mp4",
+                "size_bytes": 27100482,
+                "streams": [
+                  {
+                    "index": 0,
+                    "type": "video",
+                    "codec": "h264",
+                    "track_id": null,
+                    "language": null,
+                    "role": null,
+                    "default": false
+                  }
+                ]
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "id": "N23",
+      "direction": "output",
+      "operation": "download",
+      "expected_valid": false,
+      "payload": {
+        "schema_version": "1.0",
+        "operation": "download",
+        "job_id": "job_01JK2VZ9",
+        "status": "completed",
+        "exit_code": 0,
+        "error": null,
+        "warnings": [],
+        "next": null,
+        "dry_run": false,
+        "summary": {
+          "total": 1,
+          "completed": 1,
+          "reused": 0,
+          "planned": 0,
+          "skipped": 0,
+          "failed": 0,
+          "partial": 0,
+          "cancelled": 0
+        },
+        "items": [
+          {
+            "index": 0,
+            "input_index": 0,
+            "video_id": "YE7VzlLtp-4",
+            "status": "completed",
+            "mode": "video_only",
+            "requested_quality": "2160p",
+            "selected_quality": "1440p",
+            "tried_qualities": [
+              "2160p",
+              "1440p"
+            ],
+            "fallback_reason": "QUALITY_UNAVAILABLE",
+            "file_path": "relative.mp4",
+            "size_bytes": 27100482,
+            "width": 2560,
+            "height": 1440,
+            "resolution": "2560x1440",
+            "has_video": true,
+            "has_audio": false,
+            "audio_language": null,
+            "subtitles": [],
+            "warnings": [
+              "QUALITY_FALLBACK"
+            ],
+            "error": null,
+            "artifacts": [
+              {
+                "kind": "video",
+                "file_path": "D:\\DL\\Demo\\YE7VzlLtp-4.video-only.1440p.mp4",
+                "size_bytes": 27100482,
+                "streams": [
+                  {
+                    "index": 0,
+                    "type": "video",
+                    "codec": "h264",
+                    "track_id": null,
+                    "language": null,
+                    "role": null,
+                    "default": false
+                  }
+                ]
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "id": "N24",
+      "direction": "output",
+      "operation": "download",
+      "expected_valid": false,
+      "payload": {
+        "schema_version": "1.0",
+        "operation": "download",
+        "job_id": "job_01JK2VZ9",
+        "status": "completed",
+        "exit_code": 0,
+        "error": null,
+        "warnings": [],
+        "next": null,
+        "dry_run": false,
+        "summary": {
+          "total": 1,
+          "completed": 1,
+          "reused": 0,
+          "planned": 0,
+          "skipped": 0,
+          "failed": 0,
+          "partial": 0,
+          "cancelled": 0
+        },
+        "items": [
+          {
+            "index": 0,
+            "input_index": 0,
+            "video_id": "YE7VzlLtp-4",
+            "status": "completed",
+            "mode": "video_only",
+            "requested_quality": "2160p",
+            "selected_quality": "1440p",
+            "tried_qualities": [
+              "2160p",
+              "1440p"
+            ],
+            "fallback_reason": "QUALITY_UNAVAILABLE",
+            "file_path": "D:\\DL\\Demo\\YE7VzlLtp-4.video-only.1440p.mp4",
+            "size_bytes": 27100482,
+            "width": 2560,
+            "height": null,
+            "resolution": "2560x1440",
+            "has_video": true,
+            "has_audio": false,
+            "audio_language": null,
+            "subtitles": [],
+            "warnings": [
+              "QUALITY_FALLBACK"
+            ],
+            "error": null,
+            "artifacts": [
+              {
+                "kind": "video",
+                "file_path": "D:\\DL\\Demo\\YE7VzlLtp-4.video-only.1440p.mp4",
+                "size_bytes": 27100482,
+                "streams": [
+                  {
+                    "index": 0,
+                    "type": "video",
+                    "codec": "h264",
+                    "track_id": null,
+                    "language": null,
+                    "role": null,
+                    "default": false
+                  }
+                ]
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "id": "N25",
+      "direction": "output",
+      "operation": "download",
+      "expected_valid": false,
+      "payload": {
+        "schema_version": "1.0",
+        "operation": "download",
+        "job_id": "job_01JK2VZ9",
+        "status": "completed",
+        "exit_code": 0,
+        "error": null,
+        "warnings": [],
+        "next": null,
+        "dry_run": false,
+        "summary": {
+          "total": 1,
+          "completed": 1,
+          "reused": 0,
+          "planned": 0,
+          "skipped": 0,
+          "failed": 0,
+          "partial": 0,
+          "cancelled": 0
+        },
+        "items": [
+          {
+            "index": 0,
+            "input_index": 0,
+            "video_id": "YE7VzlLtp-4",
+            "status": "completed",
+            "mode": "video_only",
+            "requested_quality": "2160p",
+            "selected_quality": "1440p",
+            "tried_qualities": [
+              "2160p",
+              "1440p"
+            ],
+            "fallback_reason": "QUALITY_UNAVAILABLE",
+            "file_path": "D:\\DL\\Demo\\YE7VzlLtp-4.video-only.1440p.mp4",
+            "size_bytes": 0,
+            "width": 2560,
+            "height": 1440,
+            "resolution": "2560x1440",
+            "has_video": true,
+            "has_audio": false,
+            "audio_language": null,
+            "subtitles": [],
+            "warnings": [
+              "QUALITY_FALLBACK"
+            ],
+            "error": null,
+            "artifacts": [
+              {
+                "kind": "video",
+                "file_path": "D:\\DL\\Demo\\YE7VzlLtp-4.video-only.1440p.mp4",
+                "size_bytes": 27100482,
+                "streams": [
+                  {
+                    "index": 0,
+                    "type": "video",
+                    "codec": "h264",
+                    "track_id": null,
+                    "language": null,
+                    "role": null,
+                    "default": false
+                  }
+                ]
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "id": "N26",
+      "direction": "output",
+      "operation": "download",
+      "expected_valid": false,
+      "payload": {
+        "schema_version": "1.0",
+        "operation": "download",
+        "job_id": "job_01JK2VZ8",
+        "status": "partial",
+        "exit_code": 0,
+        "error": {
+          "code": "PARTIAL",
+          "message": "One item needs attention.",
+          "retryable": false,
+          "action": "Keep completed files. Review each failed item."
+        },
+        "warnings": [],
+        "next": null,
+        "dry_run": false,
+        "summary": {
+          "total": 2,
+          "completed": 1,
+          "reused": 0,
+          "planned": 0,
+          "skipped": 0,
+          "failed": 1,
+          "partial": 0,
+          "cancelled": 0
+        },
+        "items": [
+          {
+            "index": 0,
+            "input_index": 0,
+            "video_id": "YE7VzlLtp-4",
+            "status": "completed",
+            "mode": "video",
+            "requested_quality": "2160p",
+            "selected_quality": "1440p",
+            "tried_qualities": [
+              "2160p",
+              "1440p"
+            ],
+            "fallback_reason": "QUALITY_UNAVAILABLE",
+            "file_path": "D:\\DL\\Demo\\YE7VzlLtp-4.video.1440p.mkv",
+            "size_bytes": 27100482,
+            "width": 2560,
+            "height": 1440,
+            "resolution": "2560x1440",
+            "has_video": true,
+            "has_audio": true,
+            "audio_language": "en",
+            "subtitles": [],
+            "warnings": [
+              "QUALITY_FALLBACK"
+            ],
+            "error": null,
+            "artifacts": [
+              {
+                "kind": "video",
+                "file_path": "D:\\DL\\Demo\\YE7VzlLtp-4.video.1440p.mkv",
+                "size_bytes": 27100482,
+                "streams": [
+                  {
+                    "index": 0,
+                    "type": "video",
+                    "codec": "h264",
+                    "track_id": null,
+                    "language": null,
+                    "role": null,
+                    "default": false
+                  },
+                  {
+                    "index": 1,
+                    "type": "audio",
+                    "codec": "aac",
+                    "track_id": null,
+                    "language": "en",
+                    "role": null,
+                    "default": true
+                  }
+                ]
+              }
+            ]
+          },
+          {
+            "index": 1,
+            "input_index": 1,
+            "video_id": "EXAMPLE0002",
+            "status": "failed",
+            "mode": "video",
+            "requested_quality": "2160p",
+            "selected_quality": null,
+            "tried_qualities": [],
+            "fallback_reason": null,
+            "file_path": null,
+            "size_bytes": null,
+            "width": null,
+            "height": null,
+            "resolution": null,
+            "has_video": null,
+            "has_audio": null,
+            "audio_language": null,
+            "subtitles": [],
+            "warnings": [],
+            "error": {
+              "code": "AUTH_REQUIRED",
+              "message": "The source requires sign-in.",
+              "retryable": false,
+              "action": "Choose a public source available without signing in."
+            },
+            "artifacts": []
+          }
+        ]
+      }
+    },
+    {
+      "id": "N27",
+      "direction": "output",
+      "operation": "tools_update",
+      "expected_valid": false,
+      "payload": {
+        "schema_version": "1.0",
+        "operation": "tools_update",
+        "job_id": null,
+        "status": "failed",
+        "exit_code": 0,
+        "error": {
+          "code": "TOOLS_BUSY",
+          "message": "An active operation is using the installed tools.",
+          "retryable": true,
+          "action": "Retry after downloads finish."
+        },
+        "warnings": [],
+        "next": null,
+        "components": []
+      }
+    },
+    {
+      "id": "N28",
+      "direction": "input",
+      "tool": "ytd_download",
+      "expected_valid": false,
+      "payload": {
+        "url": "https://youtu.be/YE7VzlLtp-4",
+        "audio_lang": "hu",
+        "audio_languages": [
+          "en"
+        ]
+      }
+    },
+    {
+      "id": "N29",
+      "direction": "input",
+      "tool": "ytd_download",
+      "expected_valid": false,
+      "payload": {
+        "url": "https://youtu.be/YE7VzlLtp-4",
+        "audio_track_ids": [
+          "a_hu"
+        ],
+        "all_audio": true
+      }
+    },
+    {
+      "id": "N30",
+      "direction": "input",
+      "tool": "ytd_download",
+      "expected_valid": false,
+      "payload": {
+        "url": "https://youtu.be/YE7VzlLtp-4",
+        "video_track_id": "v_one",
+        "quality": "2160p"
+      }
+    },
+    {
+      "id": "N31",
+      "direction": "input",
+      "tool": "ytd_download",
+      "expected_valid": false,
+      "payload": {
+        "url": "https://youtu.be/YE7VzlLtp-4",
+        "audio_track_ids": [
+          "s_en"
+        ]
+      }
+    },
+    {
+      "id": "N32",
+      "direction": "input",
+      "tool": "ytd_download",
+      "expected_valid": false,
+      "payload": {
+        "url": "https://youtu.be/YE7VzlLtp-4",
+        "subtitle_track_ids": [
+          "s_en"
+        ],
+        "subtitle_source": "manual"
+      }
+    },
+    {
+      "id": "N33",
+      "direction": "input",
+      "tool": "ytd_download",
+      "expected_valid": false,
+      "payload": {
+        "url": "https://youtu.be/YE7VzlLtp-4",
+        "all_subtitles": true,
+        "subtitles": [
+          "en"
+        ]
+      }
+    },
+    {
+      "id": "N34",
+      "direction": "input",
+      "tool": "ytd_download",
+      "expected_valid": false,
+      "payload": {
+        "url": "https://youtu.be/YE7VzlLtp-4",
+        "mode": "mp3",
+        "subtitle_layout": "embed"
+      }
+    },
+    {
+      "id": "N35",
+      "direction": "input",
+      "tool": "ytd_download",
+      "expected_valid": false,
+      "payload": {
+        "url": "https://youtu.be/YE7VzlLtp-4",
+        "mode": "subtitles",
+        "all_subtitles": true,
+        "audio_track_ids": [
+          "a_hu"
+        ]
+      }
+    },
+    {
+      "id": "N36",
+      "direction": "input",
+      "tool": "ytd_download",
+      "expected_valid": false,
+      "payload": {
+        "url": "https://youtu.be/YE7VzlLtp-4",
+        "audio_languages": []
+      }
+    },
+    {
+      "id": "N37",
+      "direction": "input",
+      "tool": "ytd_download",
+      "expected_valid": false,
+      "payload": {
+        "url": "https://youtu.be/YE7VzlLtp-4",
+        "audio_track_ids": [
+          "a_hu",
+          "a_hu"
+        ]
+      }
+    },
+    {
+      "id": "N38",
+      "direction": "input",
+      "tool": "ytd_download",
+      "expected_valid": false,
+      "payload": {
+        "url": "https://youtu.be/YE7VzlLtp-4",
+        "mode": "audio_original",
+        "channels": 2
+      }
+    },
+    {
+      "id": "N39",
+      "direction": "input",
+      "tool": "ytd_download",
+      "expected_valid": false,
+      "payload": {
+        "url": "https://youtu.be/YE7VzlLtp-4",
+        "mode": "flac",
+        "audio_bitrate_kbps": 320
+      }
+    },
+    {
+      "id": "N40",
+      "direction": "input",
+      "tool": "ytd_download",
+      "expected_valid": false,
+      "payload": {
+        "url": "https://youtu.be/YE7VzlLtp-4",
+        "mode": "video_only",
+        "all_audio": true
+      }
+    },
+    {
+      "id": "N41",
+      "direction": "input",
+      "tool": "ytd_download",
+      "expected_valid": false,
+      "payload": {
+        "url": "https://youtu.be/YE7VzlLtp-4",
+        "scope": "playlist",
+        "playlist_limit": 50,
+        "video_track_id": "v_1"
+      }
+    },
+    {
+      "id": "N42",
+      "direction": "input",
+      "tool": "ytd_download",
+      "expected_valid": false,
+      "payload": {
+        "url": "https://youtu.be/YE7VzlLtp-4",
+        "mode": "wav",
+        "audio_layout": "mux"
+      }
+    },
+    {
+      "id": "N43",
+      "direction": "input",
+      "tool": "ytd_download",
+      "expected_valid": false,
+      "payload": {
+        "url": "https://youtu.be/YE7VzlLtp-4",
+        "subtitles": [
+          "pt_BR"
+        ]
+      }
+    },
+    {
+      "id": "N44",
+      "direction": "input",
+      "tool": "ytd_download",
+      "expected_valid": false,
+      "payload": {
+        "url": "https://youtu.be/YE7VzlLtp-4",
+        "subtitles": [],
+        "subtitle_format": "vtt"
+      }
+    },
+    {
+      "id": "N45",
+      "direction": "input",
+      "tool": "ytd_download",
+      "expected_valid": false,
+      "payload": {
+        "url": "https://youtu.be/YE7VzlLtp-4",
+        "quality": "2160p",
+        "after": "2026-02-31"
+      }
+    },
+    {
+      "id": "N46",
+      "direction": "input",
+      "tool": "ytd_download_batch",
+      "expected_valid": false,
+      "payload": {
+        "urls": [
+          "https://youtu.be/YE7VzlLtp-4"
+        ],
+        "audio_track_ids": [
+          "a_example"
+        ]
+      }
+    },
+    {
+      "id": "N47",
+      "direction": "input",
+      "tool": "ytd_save_profile",
+      "expected_valid": false,
+      "payload": {
+        "name": "a",
+        "settings": {
+          "video_track_id": "v_example"
+        }
+      }
+    },
+    {
+      "id": "N48",
+      "direction": "output",
+      "operation": "download",
+      "expected_valid": false,
+      "payload": {
+        "schema_version": "1.0",
+        "operation": "download",
+        "job_id": "job_01JK2VZ9",
+        "status": "completed",
+        "exit_code": 0,
+        "error": null,
+        "warnings": [],
+        "next": null,
+        "dry_run": false,
+        "summary": {
+          "total": 1,
+          "completed": 1,
+          "reused": 0,
+          "planned": 0,
+          "skipped": 0,
+          "failed": 0,
+          "partial": 0,
+          "cancelled": 0
+        },
+        "items": [
+          {
+            "index": 0,
+            "input_index": 0,
+            "video_id": "YE7VzlLtp-4",
+            "status": "completed",
+            "mode": "video_only",
+            "requested_quality": "2160p",
+            "selected_quality": "1440p",
+            "tried_qualities": [
+              "2160p",
+              "1440p"
+            ],
+            "fallback_reason": "QUALITY_UNAVAILABLE",
+            "file_path": "D:\\DL\\Demo\\YE7VzlLtp-4.video-only.1440p.mp4",
+            "size_bytes": 27100482,
+            "width": 2560,
+            "height": 1440,
+            "resolution": "2560x1440",
+            "has_video": true,
+            "has_audio": false,
+            "audio_language": null,
+            "subtitles": [],
+            "warnings": [
+              "QUALITY_FALLBACK"
+            ],
+            "error": null,
+            "artifacts": [
+              {
+                "kind": "video",
+                "file_path": "D:\\DL\\Demo\\YE7VzlLtp-4.video-only.1440p.mp4",
+                "size_bytes": 27100482,
+                "streams": [
+                  {
+                    "index": 0,
+                    "type": "audio",
+                    "codec": "h264",
+                    "track_id": null,
+                    "language": null,
+                    "role": null,
+                    "default": false
+                  }
+                ]
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "id": "N49",
+      "direction": "output",
+      "operation": "download",
+      "expected_valid": false,
+      "payload": {
+        "schema_version": "1.0",
+        "operation": "download",
+        "job_id": "job_01JK2VZ1",
+        "status": "completed",
+        "exit_code": 0,
+        "error": null,
+        "warnings": [],
+        "next": null,
+        "dry_run": false,
+        "summary": {
+          "total": 1,
+          "completed": 1,
+          "reused": 0,
+          "planned": 0,
+          "skipped": 0,
+          "failed": 0,
+          "partial": 0,
+          "cancelled": 0
+        },
+        "items": [
+          {
+            "index": 0,
+            "input_index": 0,
+            "video_id": "YE7VzlLtp-4",
+            "status": "completed",
+            "mode": "m4a",
+            "requested_quality": null,
+            "selected_quality": null,
+            "tried_qualities": [],
+            "fallback_reason": null,
+            "file_path": "D:\\DL\\Demo\\YE7VzlLtp-4.hu.commentary.m4a",
+            "size_bytes": 270009,
+            "width": null,
+            "height": null,
+            "resolution": null,
+            "has_video": false,
+            "has_audio": true,
+            "audio_language": "hu",
+            "subtitles": [],
+            "warnings": [],
+            "error": null,
+            "artifacts": [
+              {
+                "kind": "audio",
+                "file_path": "D:\\DL\\Demo\\YE7VzlLtp-4.hu.commentary.m4a",
+                "size_bytes": 270009,
+                "streams": [
+                  {
+                    "index": 0,
+                    "type": "video",
+                    "codec": "aac",
+                    "track_id": "a_hu_comm",
+                    "language": "hu",
+                    "role": "commentary",
+                    "default": true
+                  }
+                ]
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "id": "N50",
+      "direction": "output",
+      "operation": "download",
+      "expected_valid": false,
+      "payload": {
+        "schema_version": "1.0",
+        "operation": "download",
+        "job_id": "job_01JK2VZ2",
+        "status": "completed",
+        "exit_code": 0,
+        "error": null,
+        "warnings": [],
+        "next": null,
+        "dry_run": false,
+        "summary": {
+          "total": 1,
+          "completed": 1,
+          "reused": 0,
+          "planned": 0,
+          "skipped": 0,
+          "failed": 0,
+          "partial": 0,
+          "cancelled": 0
+        },
+        "items": [
+          {
+            "index": 0,
+            "input_index": 0,
+            "video_id": "YE7VzlLtp-4",
+            "status": "completed",
+            "mode": "subtitles",
+            "requested_quality": null,
+            "selected_quality": null,
+            "tried_qualities": [],
+            "fallback_reason": null,
+            "file_path": "D:\\DL\\Demo\\YE7VzlLtp-4.en.automatic.vtt",
+            "size_bytes": 2090,
+            "width": null,
+            "height": null,
+            "resolution": null,
+            "has_video": false,
+            "has_audio": false,
+            "audio_language": null,
+            "subtitles": [
+              {
+                "language": "en",
+                "source": "automatic",
+                "file_path": "D:\\DL\\Demo\\YE7VzlLtp-4.en.automatic.vtt",
+                "embedded": false,
+                "track_id": "s_en_auto"
+              }
+            ],
+            "warnings": [],
+            "error": null,
+            "artifacts": [
+              {
+                "kind": "subtitle",
+                "file_path": "D:\\DL\\Demo\\YE7VzlLtp-4.en.automatic.vtt",
+                "size_bytes": 2090,
+                "streams": [
+                  {
+                    "index": 0,
+                    "type": "audio",
+                    "codec": "webvtt",
+                    "track_id": "s_en_auto",
+                    "language": "en",
+                    "role": "automatic",
+                    "default": false
+                  }
+                ]
+              }
+            ]
+          }
+        ]
+      }
+    }
+  ]
+}

@@ -1,0 +1,63 @@
+{
+  "api_version": "1.0",
+  "examples": [
+    {
+      "tool": "ytd_download",
+      "access": "basic",
+      "cli_argv": [
+        "YTDownloader.exe",
+        "download",
+        "--url",
+        "https://youtu.be/YE7VzlLtp-4",
+        "--quality",
+        "2160p",
+        "--video-only",
+        "--output",
+        "D:\\DL",
+        "--profile",
+        "editor",
+        "--json"
+      ],
+      "arguments": {
+        "url": "https://youtu.be/YE7VzlLtp-4",
+        "quality": "2160p",
+        "mode": "video_only",
+        "output": "D:\\DL",
+        "profile": "editor"
+      },
+      "response": "download"
+    },
+    {
+      "tool": "ytd_download_batch",
+      "access": "basic",
+      "cli_argv": [
+        "YTDownloader.exe",
+        "download",
+        "--url",
+        "https://youtu.be/YE7VzlLtp-4",
+        "--url",
+        "https://www.youtube.com/watch?v=EXAMPLE0002",
+        "--quality",
+        "2160p",
+        "--output",
+        "D:\\DL",
+        "--idempotency-key",
+        "edit-042",
+        "--profile",
+        "editor",
+        "--json"
+      ],
+      "arguments": {
+        "urls": [
+          "https://youtu.be/YE7VzlLtp-4",
+          "https://www.youtube.com/watch?v=EXAMPLE0002"
+        ],
+        "quality": "2160p",
+        "output": "D:\\DL",
+        "idempotency_key": "edit-042",
+        "profile": "editor"
+      },
+      "response": "download"
+    }
+  ]
+}

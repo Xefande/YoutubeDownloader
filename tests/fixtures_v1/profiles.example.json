@@ -1,0 +1,33 @@
+{
+  "schema_version": 1,
+  "revision": "r19",
+  "settings": {
+    "quality": "1080p"
+  },
+  "profiles": {
+    "default": {
+      "display_name": "Alapértelmezett",
+      "settings": {},
+      "extra_languages": [],
+      "remembered_subtitles": [
+        "hu",
+        "en"
+      ],
+      "profile_instance_id": "11111111-2222-4333-8444-111111111111"
+    },
+    "editor": {
+      "display_name": "Vágás",
+      "settings": {
+        "mode": "video_only",
+        "quality": "2160p"
+      },
+      "extra_languages": [
+        "ja",
+        "pt-BR",
+        "zh-Hant"
+      ],
+      "remembered_subtitles": [],
+      "profile_instance_id": "11111111-2222-4333-8444-222222222222"
+    }
+  }
+}

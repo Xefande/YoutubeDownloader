@@ -2,8 +2,10 @@
 from __future__ import annotations
 
 import importlib.metadata
+import os
 import platform
 import re
+import shutil
 import struct
 import subprocess
 import sys
@@ -59,16 +61,44 @@ def build() -> Path:
         "VarFileInfo([VarStruct('Translation', [1033, 1200])])])\n",
         encoding="utf-8",
     )
+    dist = ROOT / "dist"
+    resources = {
+        "docs": [ROOT / "docs" / name for name in (
+            "USER_GUIDE.md", "USER_GUIDE_HU.md", "AGENT_INTEGRATION.md",
+            "AGENT_INTEGRATION_HU.md", "AI_COMMAND.md", "TECHNICAL_GUIDE.md",
+        )],
+        "examples": [
+            ROOT / "scripts" / "client_example.py",
+            ROOT / "scripts" / "ClientExample.cs",
+            ROOT / "examples" / "agent-stdio.json",
+        ],
+    }
+    for files in resources.values():
+        for source in files:
+            if not source.is_file():
+                raise FileNotFoundError(source)
     subprocess.run([
-        sys.executable, "-B", "-m", "PyInstaller", "--noconfirm", "--clean", "--onefile", "--windowed",
+        sys.executable, "-B", "-m", "PyInstaller", "--noconfirm", "--clean", "--onefile",
+        "--console", "--hide-console", "hide-early",
         "--name", "YTDownloader", "--version-file", str(version_file),
-        "--icon", str(assets / "app.ico"), "--add-data", f"{assets};yt_downloader/assets",
-        "--distpath", str(ROOT / "dist"), "--workpath", str(work / "pyinstaller"),
+        "--icon", str(assets / "app.ico"),
+        "--add-data", f"{assets}{os.pathsep}yt_downloader/assets",
+        "--add-data", f"{ROOT / 'yt_downloader' / 'api_v1'}{os.pathsep}yt_downloader/api_v1",
+        "--collect-data", "jsonschema_specifications",
+        "--copy-metadata", "yt-dlp", "--copy-metadata", "yt-dlp-ejs",
+        "--hidden-import", "yt_downloader.maintenance",
+        "--hidden-import", "packaging.requirements", "--hidden-import", "packaging.version",
+        "--distpath", str(dist), "--workpath", str(work / "pyinstaller"),
         "--specpath", str(work), str(ROOT / "vod_downloader.py"),
     ], check=True, cwd=ROOT)
-    executable = ROOT / "dist" / "YTDownloader.exe"
+    executable = dist / "YTDownloader.exe"
     if not executable.is_file():
         raise FileNotFoundError(f"Build did not produce {executable}")
+    for folder, files in resources.items():
+        destination = dist / folder
+        destination.mkdir(exist_ok=True)
+        for source in files:
+            shutil.copy2(source, destination / source.name)
     return executable
 
 

@@ -7,7 +7,30 @@ from __future__ import annotations
 
 import math
 import threading
+from collections import deque
 from typing import Any
+
+
+class LogBuffer:
+    """Keep recent messages without blocking a worker when Tk is busy."""
+
+    def __init__(self, capacity: int = 2000):
+        self._messages: deque[str] = deque(maxlen=capacity)
+        self._lock = threading.Lock()
+        self._omitted = 0
+
+    def put(self, message: str) -> None:
+        with self._lock:
+            if len(self._messages) == self._messages.maxlen:
+                self._omitted += 1
+            self._messages.append(message)
+
+    def drain(self, limit: int = 100) -> list[str]:
+        with self._lock:
+            messages = [f"{self._omitted} earlier log messages omitted."] if self._omitted else []
+            self._omitted = 0
+            messages.extend(self._messages.popleft() for _ in range(min(limit, len(self._messages))))
+        return messages
 
 
 class WorkerEvents:

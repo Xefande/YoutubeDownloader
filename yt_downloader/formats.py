@@ -12,7 +12,7 @@ def _tbr_filter(kbps: int | None) -> str:
         return ""
     try:
         value = int(kbps)
-    except Exception:
+    except (TypeError, ValueError, OverflowError):
         return ""
     if value <= 0:
         return ""
@@ -35,31 +35,23 @@ def build_video_format(
     br = _tbr_filter(max_video_bitrate_kbps)
     lang = _lang_filter(audio_lang_code)
 
-    candidates: list[str] = []
-
-    if max_height and max_height > 1080:
-        candidates.append(f"bv*{h}{br}+ba{lang}")
-        candidates.append(f"bv*{h}{br}+ba")
-        candidates.append(f"bv*{h}[vcodec^=avc1]{br}+ba[acodec^=mp4a]{lang}")
-        candidates.append(f"bv*{h}[vcodec^=avc1]{br}+ba[acodec^=mp4a]")
-        candidates.append(f"b{h}{br}")
-        return "/".join(candidates)
-
-    candidates.append(f"bv*{h}[vcodec^=avc1]{br}+ba[acodec^=mp4a]{lang}")
-    candidates.append(f"bv*{h}[vcodec^=avc1]{br}+ba[acodec^=mp4a]")
-    candidates.append(f"bv*{h}{br}+ba{lang}")
-    candidates.append(f"bv*{h}{br}+ba")
-    candidates.append(f"b{h}{br}")
+    candidates = []
+    for language in ([lang, ""] if lang else [""]):
+        # With bv*, a muxed video's original audio can silently win over +ba.
+        video = "bv" if language else "bv*"
+        if max_height is None or max_height <= 1080:
+            candidates.append(f"{video}{h}[vcodec^=avc1]{br}+ba[acodec^=mp4a]{language}")
+        candidates.append(f"{video}{h}{br}+ba{language}")
+        candidates.append(f"b{h}{br}{language}")
     return "/".join(candidates)
 
 
 def build_audio_only_format(*, audio_preset_key: str, audio_lang_code: str | None) -> str:
     lang = _lang_filter(audio_lang_code)
-    if "m4a" in audio_preset_key.lower():
-        if lang:
-            return f"bestaudio[ext=m4a]{lang}/bestaudio{lang}/bestaudio[ext=m4a]/bestaudio/b"
-        return "bestaudio[ext=m4a]/bestaudio/b"
-    if lang:
-        return f"bestaudio{lang}/bestaudio/b"
-    return "bestaudio/b"
+    candidates = []
+    for language in ([lang, ""] if lang else [""]):
+        if "m4a" in audio_preset_key.lower():
+            candidates.append(f"bestaudio[ext=m4a]{language}")
+        candidates.extend([f"bestaudio{language}", f"b{language}"])
+    return "/".join(candidates)
 
