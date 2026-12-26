@@ -2,29 +2,45 @@
 
 ## YouTube Downloader 1.5.12 for Windows x64
 
-Paste public videos and your own private uploads into a single list. The desktop checks for uploads owned by your linked channel. If Google requires export permission, a single approval starts the list. An existing valid approval is reused.
+### What’s new since 1.5.1
 
-- A private link from another channel no longer stops later downloads.
-- Activity distinguishes age restrictions, missing subtitles and saved videos. Automatic audio selection no longer prints internal track IDs.
-- The CLI and MCP share the same batch engine. Allow each client separately in Settings → YouTube.
+Paste public videos and your own private uploads into **one download list**. The app checks which videos belong to your channel and continues past inaccessible links. Public downloads still work without signing in.
 
-### Upgrading from 1.5.2
+### Save your own private videos by link
 
-The installer now includes Google sign-in for personal profiles. Use it to identify your own uploads, then grant export access when needed. The downloader checks the original file against the video and channel, and can save the available original above 720p. Updates keep your profiles. Uninstall removes them and keeps your downloaded media.
+- **Link your channel** from a personal profile under **Settings → YouTube → Continue with Google**. Confirm the channel in Chrome. You can check, reconnect or unlink it later.
+- **Check the original resolution** with **Check download** before starting an export. Save as MP4 or MKV, with the original audio or as video only. The app supports originals above 720p, respects your quality limit and never upscales.
+- **Approve private originals when prompted.** The list starts automatically after approval. The app reuses valid export permission for later downloads.
+
+Google may prepare an archive of all your private uploads on its servers. The app checks the video ID, channel and file size. It downloads only the requested originals it can identify and retrieve individually.
+
+### Progress, quality and fixes
+
+- The progress bar moves immediately. When the total size is known, it counts video and audio together. **Activity** shows the current item, stage, elapsed time and which files were saved.
+- Automatic quality selection now reaches 360p. From 4K, it tries 2160p → 1440p → 1080p → 720p → 480p → 360p. Use `--fallback exact` in the CLI to require one resolution.
+- The app can reuse matching audio from the selected video, avoiding a second full download. Automatic audio selection no longer prints internal track IDs.
+- Missing optional subtitles are reported separately from a saved video. Private videos, age checks and unavailable formats have distinct messages.
+- Approved download sessions can use compatible, unencrypted HLS tracks from completed videos when regular streams are unavailable.
+
+### Profiles, browsers and automation
+
+- **Watch on YouTube** can use the most recently active supported Chrome or Edge window, with the Windows default browser as a fallback.
+- Windows 11 users can protect desktop profiles with **Windows Hello**. Deleting a profile now takes one confirmation.
+- **CLI and MCP** support mixed lists. Allow each client separately in **Settings → YouTube**. Repeat `--url` with CLI `download` or pass `urls` to MCP `ytd_download_batch`. Each link gets its own result.
+
+**Access limits.** Private export permission covers only your own uploads. Chrome sign-in alone does not grant download access to age-restricted videos or another channel’s private content.
 
 ### Install or update
 
-Download **YouTube-Downloader-Setup.exe**, close the app and run Setup. Choose **Update** to keep your profiles and settings. Windows may show a publisher warning because the installer uses a self-signed Xefande certificate.
+Close the app and run **YouTube-Downloader-Setup.exe**. **Update** and **Repair** keep your profiles and connections. Uninstall removes local profiles, connections and job history while keeping downloaded media. The installer and English guide include the privacy policy and terms for offline reading.
 
-**SHA-256** `b0ed2350d6ec0c5f7589e207ad2d9d5c1d4a4d9412f0e044ab1901d065fb2bd4`
+Windows may show a publisher warning because the installer uses a self-signed Xefande certificate.
 
 **Installer size** 191,130,720 bytes
 
-### Private uploads
+**SHA-256** `b0ed2350d6ec0c5f7589e207ad2d9d5c1d4a4d9412f0e044ab1901d065fb2bd4`
 
-Use a personal profile, link your own channel and approve private originals when asked. Google may prepare a server-side archive of all private uploads. The app saves only individually identifiable originals matching the submitted links. Download permissions do not override another channel's privacy or age restrictions. Public downloads work without sign-in.
-
-[User guide](https://github.com/Xefande/YoutubeDownloader/blob/v1.5.12/docs/USER_GUIDE.md) · [AI, CLI and MCP](https://github.com/Xefande/YoutubeDownloader/blob/v1.5.12/docs/AI_COMMAND.md) · [Magyar kiadási jegyzet](https://github.com/Xefande/YoutubeDownloader/blob/v1.5.12/docs/releases/v1.5.12_HU.md)
+[User guide](https://github.com/Xefande/YoutubeDownloader/blob/v1.5.12/docs/USER_GUIDE.md) · [AI, CLI and MCP](https://github.com/Xefande/YoutubeDownloader/blob/v1.5.12/docs/AI_COMMAND.md) · [Magyar útmutató](https://github.com/Xefande/YoutubeDownloader/blob/v1.5.12/docs/USER_GUIDE_HU.md)
 
 ## 1.5.2 - Windows x64
 
