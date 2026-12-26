@@ -12,9 +12,9 @@ import tempfile
 import threading
 import zipfile
 
-PREVIOUS_SHA256 = '2a4cb39ff7a8180e4a5b46e5f87a6416a2a3e3e54f3526414eb41972fd4e1f24'
-PREVIOUS_NAME = 'YouTube-Downloader-v1.5.1-win64.zip'
-PREVIOUS = Path(__file__).resolve().parents[1] / '_release' / 'v1.5.1' / PREVIOUS_NAME
+PREVIOUS_SHA256 = '288ba172d22a306fbdccff62c33af33d8c087019b6c1eae24af1c88989761df2'
+PREVIOUS_NAME = 'YouTube-Downloader-v1.5.11-win64.zip'
+PREVIOUS = Path(__file__).resolve().parents[1] / '_release' / 'v1.5.11' / PREVIOUS_NAME
 
 
 def _digest(path):
@@ -23,7 +23,7 @@ def _digest(path):
 
 
 def _unpack(archive, root, version, expected=None):
-    if archive.name != PREVIOUS_NAME.replace('1.5.1',version) or archive.is_symlink():
+    if archive.name != PREVIOUS_NAME.replace('1.5.11',version) or archive.is_symlink():
         raise ValueError('Wrong release archive.')
     with archive.open('rb') as stream:
         digest = hashlib.file_digest(stream, 'sha256').hexdigest()
@@ -139,11 +139,11 @@ def _environment(root, local):
 
 
 def smoke_archived_install(archive: Path, version: str) -> dict:
-    if version != '1.5.2':
-        raise ValueError('Use the 1.5.2 candidate.')
+    if version != '1.5.12':
+        raise ValueError('Use the 1.5.12 candidate.')
     with tempfile.TemporaryDirectory(prefix='yt-release-smoke-') as tmp:
         root = Path(tmp)
-        previous, old_hash, old_commit = _unpack(PREVIOUS, root, '1.5.1', PREVIOUS_SHA256)
+        previous, old_hash, old_commit = _unpack(PREVIOUS, root, '1.5.11', PREVIOUS_SHA256)
         package, digest, commit = _unpack(archive, root, version)
         if old_hash == digest or commit == old_commit:
             raise ValueError('The upgrade must use two distinct releases.')
@@ -167,7 +167,7 @@ def smoke_archived_install(archive: Path, version: str) -> dict:
             if _cli(exe, env, root, '--version')['version'] != expected:
                 raise ValueError('Wrong installed version.')
 
-        # Clean install and removal before a separate, real 1.5.1 upgrade.
+        # Clean install and removal before a separate, real 1.5.11 upgrade.
         installer('Install')
         version_check()
         installer('Uninstall')
@@ -181,7 +181,7 @@ def smoke_archived_install(archive: Path, version: str) -> dict:
         settings = target / 'vod_downloader.config.json'
         marker = target / marker.name
         installer('Install', previous)
-        version_check('1.5.1')
+        version_check('1.5.11')
         old_exe_hash = _digest(exe)
         config = json.loads(settings.read_text(encoding='utf-8-sig'))
         config.update(out_dir='my media', retries=0)
@@ -197,12 +197,7 @@ def smoke_archived_install(archive: Path, version: str) -> dict:
             if any(path.read_bytes() != content for path, content in protected.items()):
                 raise ValueError('Existing application data changed.')
 
-        installer('Install')
-        version_check()
-        preserved()
-        exe_hash = _digest(exe)
-        if old_exe_hash == exe_hash:
-            raise ValueError('Binary upgrade was skipped.')
+        # Exercise the previous release's DPAPI data, without an actual account.
         initial_id = marker.read_bytes()
         listing = _cli(exe, env, root, 'profiles', 'list')['data']
         if listing['profiles'][0]['name'] != 'default':
@@ -212,36 +207,67 @@ def smoke_archived_install(archive: Path, version: str) -> dict:
         _cli(exe, env, root, 'profiles', 'show', 'missing', expected=15)
         profiles = target / 'profiles.json'
         protected[profiles] = profiles.read_bytes()
+        def account(*extra):
+            return _cli(exe, env, root, 'account', 'status', '--profile', 'editor', *extra)['data']
+
+        revision = account()['account_revision']
+        pending = _cli(exe, env, root, 'account', 'connect', '--profile', 'editor',
+                       '--account-revision', revision, '--idempotency-key', 'smoke-upgrade')['data']
+        bindings = target / 'vault' / 'bindings.dat'
+        if pending['request_state'] != 'pending' or not bindings.is_file():
+            raise ValueError('Previous release did not save its pending request.')
+
+        def account_preserved():
+            state = account('--request-id', pending['request_id'])
+            if (state['account_revision'] != revision or state['request_state'] != 'pending'
+                    or state['can_use'] or marker.read_bytes() != initial_id):
+                raise ValueError('Upgrade or repair changed account identity or permissions.')
+
+        installer('Install')
+        version_check()
+        preserved()
+        account_preserved()
+        exe_hash = _digest(exe)
+        if old_exe_hash == exe_hash:
+            raise ValueError('Binary upgrade was skipped.')
         installer('Install')
         preserved()
-        if marker.read_bytes() != initial_id:
-            raise ValueError('Installation identity changed on repair.')
+        account_preserved()
         _client(exe, env, root, False)
         _client(exe, env, root, True)
         report_path = root / 'smoke.json'
-        subprocess.run([str(exe), '--smoke-test', str(report_path)], cwd=root, env=env,
-                       check=True, timeout=300, capture_output=True)
+        smoke = subprocess.run([str(exe), '--smoke-test', str(report_path)], cwd=root, env=env,
+                               timeout=300, capture_output=True)
         report = json.loads(report_path.read_text('utf-8'))
-        if report.get('ok') is not True or report.get('version') != version:
-            raise ValueError('Installed application smoke failed.')
+        if smoke.returncode or report.get('ok') is not True or report.get('version') != version:
+            raise ValueError('Installed application smoke failed. ' + report.get('error', '')[-1500:])
+        del protected[profiles]
+        removed = (exe, marker, profiles, profiles.with_suffix('.json.bak'), target / 'profiles.lock', bindings)
         installer('Uninstall')
         preserved()
-        if exe.exists() or marker.exists():
-            raise ValueError('Executable or activation survived uninstall.')
+        if any(path.exists() for path in removed) or list(bindings.parent.glob('bindings.revoked-*.dat')):
+            raise ValueError('Executable, activation or personal data survived uninstall.')
         installer('Install')
         if marker.read_bytes() == initial_id:
             raise ValueError('A new installation inherited the previous activation.')
-        copied = _cli(exe, env, root, 'profiles', 'show', 'editor')['data']
-        if copied.get('display_name') != 'Vágás':
-            raise ValueError('Reinstallation lost the profile.')
+        listing = _cli(exe, env, root, 'profiles', 'list')['data']
+        if [item['name'] for item in listing['profiles']] != ['default']:
+            raise ValueError('Reinstallation inherited old profiles.')
+        _cli(exe, env, root, 'profiles', 'show', 'editor', expected=15)
+        _cli(exe, env, root, 'profiles', 'create', 'editor', '--revision', listing['revision'])
+        fresh = account()
+        if (fresh['state'] != 'unlinked' or fresh['can_use'] or fresh['request_id']
+                or fresh['account_revision'] == revision):
+            raise ValueError('Reinstallation inherited old account state.')
         installer('Uninstall')
         preserved()
-        if exe.exists() or marker.exists():
+        if any(path.exists() for path in removed):
             raise ValueError('Reinstallation cleanup failed.')
         report['checks'].extend(['install_from_zip', 'upgrade_preserves_settings', 'uninstall_preserves_media',
-                                 'upgrade_from_151', 'repair_preserves_profiles', 'reinstall_preserves_profiles',
+                                 'upgrade_from_1511', 'repair_preserves_profiles', 'reinstall_resets_profiles',
+                                 'upgrade_preserves_account', 'reinstall_revokes_account',
                                  'archive_preserved', 'cli_json', 'mcp_legacy_stdio', 'mcp_stateless_stdio', 'mcp_eof'])
-        report.update(previous_version='1.5.1', previous_archive_sha256=old_hash,
+        report.update(previous_version='1.5.11', previous_archive_sha256=old_hash,
                       previous_exe_sha256=old_exe_hash, installed_exe_sha256=exe_hash,
                       source_commit=commit, archive_sha256=digest)
         return report

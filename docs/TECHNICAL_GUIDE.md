@@ -1,4 +1,4 @@
-# YouTube Downloader 1.5.2 technical guide
+# YouTube Downloader 1.5.12 technical guide
 
 This guide is for programmers integrating or maintaining the Windows application. The public automation interface is API 1.0. Use the CLI for individual processes or MCP for a persistent local connection. Both can run without opening the desktop window. The application does not require a model or an AI account.
 
@@ -112,8 +112,11 @@ Track, job and history pages in `JobStore` are snapshots with a 15-minute lifeti
 ## 5. Media selection and file integrity
 
 - `media_probe.py` configures the yt-dlp engine and Deno, checks the extracted identity and excludes upcoming or still-live videos. Linked sessions restrict transport and destinations. The public catalog omits direct stream URLs.
+- An age label alone adds no local confirmation step. If YouTube denies access, the worker stops before fetching media. Earlier preview profiles may have a Boolean `adult_declared` field. The reader discards it in memory, and the next regular save omits it. The field is never included in a request.
+- An approved account may receive a direct MP4 and other resolutions or languages over HLS. The catalog retains distinct renditions and prefers equivalent HTTPS or DASH tracks. The downloader reuses the audio from a combined video when the implicit track is equivalent. Explicit audio selections stay fixed.
+- `linked_vod.py` validates the complete HLS playlist and its redirects before transferring media from HTTPS Google Video hosts without account headers. It accepts unencrypted MPEG-TS or fragmented MP4, rejects key declarations, live playlists, discontinuities and byte ranges, and deletes partial inputs on failure. FFmpeg processes local media only. A refusal during account, content or age verification ends the operation before this reader runs.
 - `media_select.catalog` groups encodings into logical tracks. Video, audio and subtitle IDs depend on the source, access scope and track properties. They expire after 900 seconds. A stale or changed selection requires a new probe. Manual and automatic captions are distinct. Translated variants and live chat are excluded from the caption catalog.
-- `media_select.make_plan` resolves audio, captions, video and container compatibility. It allows up to 16 audio and 32 subtitle tracks. For 2160p, `auto` tries 2160p, 1440p and 1080p. For 1440p it stops at 1080p. At 1080p and below it tries just the requested tier. `exact` limits selection to one tier. `lower` follows the ladder down to 480p. `best` ranks eligible sources by pixel area. No video upscaling is performed.
+- `media_select.make_plan` resolves audio, captions, video and container compatibility. It allows up to 16 audio and 32 subtitle tracks. For 2160p, `auto` tries 2160p, 1440p, 1080p, 720p, 480p and 360p. Smaller requests start at their requested tier. `exact` limits selection to one tier. `lower` follows the ladder down to 360p. `best` ranks eligible sources by pixel area. No video upscaling is performed.
 - `media_pipeline.download_one` applies the `after` filter before planning. Missing or older upload dates can produce a skipped item. `media_export.preflight` checks required tools and requested encoders even during a dry run. The plan reports selected tracks, estimated bytes when available and output kinds.
 - `media_export.export` maps selected streams explicitly into FFmpeg. Video is copied. Audio can be copied or encoded, and subtitle text may need conversion. FFprobe checks streams, codecs and packet counts. Rotation can change reported dimensions. `selected_quality` is a tier. `resolution` is the measured size of the primary output.
 
@@ -133,6 +136,8 @@ The usual Windows install and state home is `%LOCALAPPDATA%\YTDownloader`. `app_
 | `state/<installation>/exports/<scope>` | Content and stream journals used for reuse, repair and verification. |
 | `vault/bindings.dat` | Local Windows account records protected with DPAPI and bound to the installation and home. Never include these in reports or client requests. |
 | `tool-plans` | Short-lived component update plans tied to the installed state and publisher response. |
+
+An in-place update or repair retains profiles, the vault and the installation identity. Uninstall removes the identity, profile store and backup, account bindings (including retired vaults) and local job databases for this installation. It leaves downloads, archives, legacy global preferences and unrelated files alone. Reinstallation starts with only the default profile. Removing a local connection does not delete your Google account or revoke consent on Google's website. On fresh install after a legacy uninstall, the installer also removes recognized orphan profile files when the old executable, receipt and installation identity are gone. It moves only known state files into the setup transaction and restores them on rollback.
 | `.yt-verified-151` and `.yt-tools.lock` | Active tool generations, activation journal and interprocess access lock in the application directory. |
 
 Store initialization cleans up expired pages, events older than seven days and finished jobs older than 30 days. Job history is therefore temporary. Exported media has its own lifecycle. Keep a client-side record of approved results if long-term tracking is required.
@@ -144,6 +149,68 @@ Store initialization cleans up expired pages, events older than seven days and f
 **Profile identity.** A display name, automation name and internal profile instance have different purposes. Copying a profile gives it a new identity and guest access. A recreated profile cannot inherit a previous instance's account permission. A named profile can automatically select a permitted linked session. Send `guest=true` to require guest access or `require_account=true` and a current account revision to require the intended link.
 
 **Local approval.** `account_policy.py` checks the channel, profile instance and host grants. `account_service.py` tracks pending requests, which expire after ten minutes. The owner approves or declines locally. Account revisions and profile revisions serve different purposes. Disconnect privileges are separate. `AccountService.guard` checks current linked access again at publication. Keep the original account choices on later status calls.
+
+**Google OAuth setup for the publisher.** The signed installer supplies the client. A user selects **Continue with Google** on a personal profile. The publisher prepares a separate project for each audience.
+
+1. Choose a Google Cloud project and enable YouTube Data API v3 (<https://developers.google.com/youtube/data/quickstart/python>). Configure Google Auth Platform branding, audience and data access. Request only `https://www.googleapis.com/auth/youtube.readonly` for the channel lookup.
+2. Register a **Desktop app** OAuth client and download its JSON using Google’s desktop OAuth instructions (<https://developers.google.com/identity/protocols/oauth2/native-app>). For an external app in testing, add the intended test users. Check Google’s verification requirements (<https://developers.google.com/identity/protocols/oauth2/production-readiness/sensitive-scope-verification>) before wider distribution.
+3. Keep the configuration outside the repository. The desktop UI has no local client import.
+
+**Required publisher configuration for Windows releases.** Use the dedicated native client for the intended audience. Both PowerShell and Python reject a missing registration or audience. Run this from a clean checkout for invited testers.
+
+```powershell
+.\scripts\build_release.ps1 -SigningCertificateThumbprint $thumbprint -PublicGoogleDesktopClient "D:\PublisherInputs\desktop.json" -GoogleAudience Testing
+```
+
+The Python build command requires `--public-google-desktop-client PATH` and `--google-audience testing` or `--google-audience production`. Use a dedicated Google **Desktop app** client approved for distribution. Anyone who obtains the executable can extract both `client_id` and `client_secret`. Desktop clients are public OAuth clients (<https://developers.google.com/identity/protocols/oauth2/native-app>) and cannot protect embedded fields. Keep private web credentials, API keys, access tokens, refresh tokens and unrelated data out of this input. File validation cannot establish the publisher's permission to distribute a client.
+
+The one-file application includes only the two native client fields and a declared audience in `yt_downloader/google_desktop_public.json`. The embedded client takes precedence over old workstation configuration. The build compares the signed payload with its input. Offline verification checks the payload against `release.json`, the installed smoke report and `Setup/setup.json`. The fresh installer test uses no stored client. It exercises the real settings buttons, loopback HTTP, S256 PKCE, local grant storage, refresh and unlink with simulated Chrome and Google responses.
+
+The audience label is a publisher declaration. Only Google controls the actual audience. Keep testing builds private. Before public distribution, review Google production requirements (<https://developers.google.com/identity/protocols/oauth2/policies>) and YouTube API policies (<https://developers.google.com/youtube/terms/developer-policies>). Verify a real login on a clean Windows profile with a non-tester account.
+
+**Development builds.** An interactive Windows source window without a configured client can use the publisher's validated Desktop app file at `%LOCALAPPDATA%\Xefande\YTDownloader-Publisher\desktop.json`. The client remains outside the checkout. Packaged apps, background tests and automation never load this fallback. The header identifies development windows and separate profile stores.
+
+**Channel verification.** The built-in `default` profile always uses guest access. On a personal profile, open **Settings → YouTube → Continue with Google**. The desktop app accepts one matching authorization response on a random loopback port (`127.0.0.1`). No external callback service is required. OAuth opens only in Chrome. The owner selects the account and consents to offline access with `youtube.readonly`. **Cancel** stops sign-in. The app calls `channels.list` (<https://developers.google.com/youtube/v3/docs/channels/list>) with `mine=true`. After YouTube returns exactly one channel, the app stores the ID, title and client-bound refresh token in the profile’s Windows DPAPI-protected vault. Access tokens remain in memory only.
+
+**Channel lifecycle.** **Check channel** uses the saved grant on demand, even after restart, and checks that the returned channel ID matches the saved ID. **Reconnect** is available with a configured client for expired grants and legacy identity-only records. **Unlink channel** deletes the local channel record and refresh token. Chrome stays signed in and the app permission remains on Google. Channel verification grants no download access or CLI or MCP permissions.
+
+**Watch links.** For one supported video, **Watch on YouTube** follows **Advanced → Open video links in**. **Automatic** uses the most recently active supported Chrome or Edge window when available, falling back to the Windows default. It targets a regular Chrome profile only when Windows identifies it reliably from window and profile metadata. **Default browser**, **Chrome** and **Edge** are explicit choices. On Windows, unlinked personal profiles have a separate **Download my upload** action for a single link.
+
+**Account downloads.** Only an approved download session gives the downloader account access. Under **Advanced → Set up download access → Choose session file (.txt)** the owner selects an existing, authorized local YouTube-only Netscape session file. Review CLI and MCP grants separately for use and disconnection. Use **Reject** to decline a pending session request. **Disconnect** revokes the saved session and its grants.
+
+**Viewer downloads on Windows.** The ordinary download path accepts playable media from another channel without checking upload ownership. An explicit provider denial still stops the job. When every link in a guest download on a personal profile fails the age check, the desktop can retry the same list with approved viewer access. It checks the original profile instance, Windows lock, links and approval revision. A new approval can be picked up on **Retry with account**. A missing or revoked approval never triggers a fallback to guest on this retry. A partial batch, an unrelated error, a changed link or a different profile invalidates the batch offer. CLI and MCP can request the same strict access with `--require-account` and `require_account: true`, subject to their own grants.
+
+For live acceptance, use a viewer who has permission to save the videos and does not manage the channel. The ordinary **Download video** action never starts Studio automatically.
+
+### Save a private original from your channel
+
+The Windows app works on its own. You can use it without Codex, an AI assistant or an AI subscription.
+
+1. Select the personal profile linked to the uploading channel. Paste one link to your own private video. **Check download** uses the linked channel to check the original resolution when available. It starts no export and needs only the channel permission.
+2. Choose **Video + audio** or **Video only**, MP4 or MKV, a resolution limit and the destination. Click **Download video**. If the app asks you to **Enable private originals**, approve the separate Google Data Portability request in Chrome with the same account as the channel. The download resumes automatically after approval.
+3. You can also enable this permission in **Settings → YouTube**. Check the duration Google offers before approving. Renew expired access there when needed. If Google limits sign-in to invited accounts, use an invited account. Allow CLI and MCP individually in Settings before using them.
+
+**Mixed lists.** With a linked channel, paste public links and your own private links together. Before starting a list, the app checks which private videos belong to that channel. If needed, approve private originals once and the submitted list starts automatically. While approval is valid, single links and mixed lists use matching originals when Google supplies them without another sign-in. A private video from another channel can fail independently. Private originals permission gives no viewer access to age-restricted public videos.
+
+With the relevant permissions approved, repeat `--url` for CLI `download` or send `urls` to MCP `ytd_download_batch`.
+
+Google may take time to prepare a server-side archive containing **all your private uploads**. The app reads the archive index and transfers only the video matching your link. If it cannot identify that file unambiguously or retrieve it separately, the transfer stops. Check the job status before assuming it finished.
+
+The app keeps the highest available resolution within your maximum. It scales down only above that limit and never upscales. An exact request above the source resolution fails. **Video + audio** keeps the original audio when present. A verified silent original stays silent with a warning. A required missing audio track stops the download. Missing optional subtitles can leave a playable file with a partial result. Check the actual resolution and warnings.
+
+A linked channel hides **Download my upload**. That manual Studio button remains available on personal Windows profiles without a linked channel.
+
+The job worker routes approved private uploads through `owner_download`. It rechecks the linked channel and exact video ID. `owner_grant` manages the separate scope, `owner_archive` retrieves the matching original and `owner_media` probes the temporary file and publishes through the guarded export journal. A metadata-only plan needs dimensions and cannot confirm the source codecs. Test live access separately.
+
+**Manual Studio export on Windows.** Choose **Download my upload** on an unlinked personal profile for one video. Chrome must be signed in to the owning channel. CLI and MCP cannot invoke this action.
+
+In a previous manual Windows desktop test with a personal profile and no saved Google channel, Chrome was signed in to the owning channel in YouTube Studio. One private upload and one age-restricted upload each downloaded as a 720p MP4 with sound. Studio determines the available quality and tracks.
+
+The worker launches or reuses the visible editor for the exact ID. Windows UI Automation checks the signed Chrome executable, exact document, Studio video link, title, menu and localized Download action. The link stays in Chrome. The app snapshots local MP4 and partial file identities, requests Download once, rejects preexisting, ambiguous or mismatched files and checks a stable new MP4 using FFprobe. It publishes a copy without overwriting existing files if the browser saved outside the selected folder. Stopping observation does not stop Chrome. Keep the tab active and use Windows Downloads or the destination directory. Different browser languages, layout changes, or Chrome policy can prevent recognition. Check-only mode inspects the action and requests no file.
+
+**Offline in Chrome.** Explicitly requesting YouTube offline after an age-check response looks for supported Hungarian or English controls within the exact video's action group. The browser manages eligibility, age checks and any quality choice. Only a confirmed Downloaded state counts as offline. No MP4, CLI or MCP artifact, or completed file job is reported. Any video change stops the request.
+
+**Age verification.** When YouTube requests proof of age, the desktop offers **Verify age on Google**. The matching CLI or MCP error uses `AUTH_REQUIRED` and links to Google in `error.action`. The user must complete this step on Google. Keep the approved profile selected and retry with `require_account=true`. No client should request verification documents or authentication codes.
 
 ## 7. Desktop, maintenance and tests
 

@@ -109,6 +109,9 @@ def verify_manifest(folder: Path) -> dict:
         raise ValueError("Release manifest must record a complete source commit.")
     if metadata.get("source_dirty") is not False:
         raise ValueError("Release must be built from a clean source checkout.")
+    if (metadata.get("public_google_desktop_client") is not True
+            or metadata.get("google_audience") not in ("testing", "production")):
+        raise ValueError("The signed release must declare its embedded Google Desktop client and audience.")
     verify_inventory(folder, metadata)
     return metadata
 
@@ -162,7 +165,25 @@ def icon_frames(path: Path) -> list[bytes]:
     return frames
 
 
-def validate_embedded_branding(executable: Path) -> None:
+def verify_embedded_client(archive, audience, expected=None):
+    """Verify the actual one-file payload, not just the build flags or a local vault."""
+    from yt_downloader import google_channel
+    from yt_downloader.contracts import AppError
+
+    names = [name for name in archive.toc
+             if PureWindowsPath(name).name.casefold() == "google_desktop_public.json"]
+    if len(names) != 1 or names[0].replace("\\", "/") != "yt_downloader/google_desktop_public.json":
+        raise ValueError("Missing or duplicate embedded Google Desktop configuration.")
+    raw = archive.extract(names[0])
+    try:
+        _, packaged = google_channel.parse_publisher_settings(raw)
+    except AppError:
+        raise ValueError("Invalid embedded Google Desktop configuration.") from None
+    if packaged != audience or (expected is not None and raw != expected):
+        raise ValueError("Embedded Google client differs from the declared build input.")
+
+
+def validate_embedded_branding(executable: Path, audience: str, expected=None) -> None:
     import pefile
     from PyInstaller.archive.readers import CArchiveReader
 
@@ -180,6 +201,7 @@ def validate_embedded_branding(executable: Path) -> None:
         if sorted(frames) != sorted(expected_frames):
             raise ValueError("Executable icon resources differ from the chosen application icon.")
     archive = CArchiveReader(str(executable))
+    verify_embedded_client(archive, audience, expected)
     embedded = {name.replace("\\", "/"): name for name in archive.toc}
     for path in (ROOT / "yt_downloader" / "api_v1").glob("*.json"):
         name = f"yt_downloader/api_v1/{path.name}"
@@ -232,14 +254,14 @@ def validate_build_inputs(tools: Path) -> None:
             raise ValueError(f"Stale embedded inventory: {embedded}")
 
 
-def validate_release(folder: Path) -> dict:
+def validate_release(folder: Path, *, expected_client=None) -> dict:
     validate_payload(folder / "app")
     for name in PACKAGE_FILES:
         if not (folder / name).is_file() or (folder / name).stat().st_size == 0:
             raise ValueError(f"Missing or empty release package file: {name}")
     metadata = verify_manifest(folder)
     validate_executable_version(folder / "app" / "YTDownloader.exe")
-    validate_embedded_branding(folder / "app" / "YTDownloader.exe")
+    validate_embedded_branding(folder / "app" / "YTDownloader.exe", metadata["google_audience"], expected_client)
     packaged_provenance = folder / "provenance"
     for source in files_in(PROVENANCE):
         if source.read_bytes() != (packaged_provenance / source.relative_to(PROVENANCE)).read_bytes():
@@ -360,9 +382,43 @@ def tool_versions(tools: Path) -> dict[str, str]:
     return result
 
 
+def _public_client_data(source: Path, scratch: Path, audience: str) -> list[str]:
+    """Stage only the two native Desktop fields and publisher-declared audience."""
+    if not source or not source.is_absolute() or audience not in ("testing", "production"):
+        raise ValueError("A dedicated Desktop client and explicit Google audience are required.")
+    from yt_downloader import google_channel
+    from yt_downloader.contracts import AppError, loads
+
+    try:
+        path = source.absolute()
+        if path.resolve().is_relative_to(ROOT) or ".." in path.parts:
+            raise ValueError
+        fields = google_channel.serialize_client(google_channel.read_client(path))
+        # The interactive importer ignores unrelated metadata. Publishing is stricter.
+        with path.open("rb") as stream:
+            data = loads(stream.read(65537).decode("utf-8-sig"))
+        allowed = {"client_id", "client_secret", "auth_uri", "token_uri", "project_id",
+                   "auth_provider_x509_cert_url", "redirect_uris"}
+        if not isinstance(data, dict) or set(data) != {"installed"}:
+            raise ValueError
+        app = data["installed"]
+        if (not isinstance(app, dict) or set(app) - allowed
+                or any(app.get(key) != value for key, value in fields.items())
+                or app.get("redirect_uris", ["http://localhost"]) != ["http://localhost"]
+                or fields["client_secret"].startswith(("AIza", "ya29"))):
+            raise ValueError
+    except (OSError, ValueError, TypeError, KeyError, AppError):
+        raise ValueError("Provide a distributable Google Desktop OAuth client outside the checkout.") from None
+    target = scratch / "google_desktop_public.json"
+    with target.open("x", encoding="utf-8") as stream:
+        json.dump(dict(fields, audience=audience), stream, separators=(",", ":"))
+    return ["--add-data", f"{target}{os.pathsep}yt_downloader"]
+
+
 def build_release(output: Path, tools: Path, signing_certificate_thumbprint: str,
                   signtool: Path | None = None,
-                  timestamp_server: str = "http://timestamp.digicert.com") -> Path:
+                  timestamp_server: str = "http://timestamp.digicert.com",
+                  *, public_google_desktop_client: Path, google_audience: str) -> Path:
     if os.name != "nt" or platform.machine().lower() not in {"amd64", "x86_64"}:
         raise ValueError("Windows x64 is required to build this release.")
     if sys.version_info[:2] != (3, 12):
@@ -386,6 +442,8 @@ def build_release(output: Path, tools: Path, signing_certificate_thumbprint: str
     output.parent.mkdir(parents=True, exist_ok=True)
     with tempfile.TemporaryDirectory(prefix=".yt-downloader-build-", dir=output.parent) as scratch:
         scratch_path = Path(scratch)
+        google_data = _public_client_data(public_google_desktop_client, scratch_path, google_audience)
+        expected_client = (scratch_path / "google_desktop_public.json").read_bytes()
         version_file = scratch_path / "version.txt"
         write_version_resource(version_file)
         subprocess.run([
@@ -395,6 +453,7 @@ def build_release(output: Path, tools: Path, signing_certificate_thumbprint: str
             "--icon", str(ASSETS / "app.ico"),
             "--add-data", f"{ASSETS}{os.pathsep}yt_downloader/assets",
             "--add-data", f"{ROOT / 'yt_downloader' / 'api_v1'}{os.pathsep}yt_downloader/api_v1",
+            *google_data,
             "--collect-data", "jsonschema_specifications",
             "--copy-metadata", "yt-dlp", "--copy-metadata", "yt-dlp-ejs",
             "--hidden-import", "yt_downloader.maintenance",
@@ -437,12 +496,14 @@ def build_release(output: Path, tools: Path, signing_certificate_thumbprint: str
         write_manifest(staged, {
             "schema_version": 1, "name": APP_NAME, "window_title": WINDOW_TITLE, "app_id": APP_ID, "version": __version__,
             "target": "windows-x64", **state,
+            "public_google_desktop_client": bool(google_data),
+            "google_audience": google_audience,
             "built_at_utc": datetime.now(timezone.utc).isoformat(),
             "python": platform.python_version(), "dependencies": dependencies, "tools": versions,
             "branding": {path.name: sha256(path) for path in files_in(ASSETS)},
             "signing": signing,
         })
-        metadata = validate_release(staged)
+        metadata = validate_release(staged, expected_client=expected_client)
         archive = archive_release(staged)
         smoke = smoke_archived_install(archive, __version__)
         (deliverables / f"{PACKAGE_NAME}-smoke.json").write_text(json.dumps(smoke, indent=2) + "\n", encoding="utf-8")
@@ -465,25 +526,35 @@ def main() -> int:
     build.add_argument("--tools", type=Path, default=ROOT / "buildcore" / "app")
     build.add_argument("--signing-certificate-thumbprint", required=True)
     build.add_argument("--signtool", type=Path)
+    build.add_argument("--public-google-desktop-client", type=Path, metavar="PATH", required=True,
+                       help="Embed a distributable public Google Desktop OAuth client from outside the checkout.")
+    build.add_argument("--google-audience", required=True, choices=("testing", "production"),
+                       help="Declare the Google project audience. This does not publish an OAuth app.")
     build.add_argument("--timestamp-server", default="http://timestamp.digicert.com")
     validate = commands.add_parser("validate")
-    validate.add_argument("--release", type=Path)
+    target = validate.add_mutually_exclusive_group()
+    target.add_argument("--release", type=Path)
+    target.add_argument("--inputs-only", action="store_true", help="Check build inputs without validating a previous build.")
     args = parser.parse_args()
     try:
         if args.command == "build":
             build_release(args.output.resolve(), args.tools.resolve(), args.signing_certificate_thumbprint,
-                          args.signtool, args.timestamp_server)
-        elif args.release or any(DEFAULT_OUTPUT.glob(f"{PACKAGE_NAME}*")):
+                          args.signtool, args.timestamp_server, public_google_desktop_client=args.public_google_desktop_client,
+                          google_audience=args.google_audience)
+        elif not args.inputs_only and (args.release or any(DEFAULT_OUTPUT.glob(f"{PACKAGE_NAME}*"))):
             folder = (args.release or DEFAULT_OUTPUT / PACKAGE_NAME).resolve()
             metadata = validate_release(folder)
             verify_archive(folder)
             check_smoke(folder, metadata, source_state(), __version__)
             validate_setup(folder, metadata, run_authenticode)
             print(f"Release, ZIP, SHA-256, clean source and installed smoke verified: {folder}")
+            print("Google audience (publisher declaration):", metadata["google_audience"])
+            if metadata["google_audience"] == "testing":
+                print("TEST ONLY: Google sign-in requires an invited test account. Do not publish this installer.")
         else:
             # Maintains the pre-build payload check; explicitly does not imply release readiness.
             validate_build_inputs(ROOT / "buildcore" / "app")
-            print("Payload input validation OK. No versioned release exists; build_release.ps1 is still required.")
+            print("Payload input validation OK. No installer or release was verified.")
         return 0
     except (OSError, ValueError, zipfile.BadZipFile, subprocess.SubprocessError, importlib.metadata.PackageNotFoundError) as error:
         print(f"Release validation failed: {error}", file=sys.stderr)

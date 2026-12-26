@@ -51,9 +51,10 @@
               "1440p",
               "1080p",
               "720p",
-              "480p"
+              "480p",
+              "360p"
             ],
-            "description": "2160p tries 2160p, 1440p, 1080p. Use fallback=exact to require one tier."
+            "description": "2160p tries 2160p, 1440p, 1080p, 720p, 480p and 360p. Use fallback=exact to require one tier."
           },
           "fallback": {
             "type": "string",
@@ -1037,7 +1038,7 @@
     {
       "name": "ytd_download_batch",
       "title": "Download multiple URLs",
-      "description": "Process an ordered list using shared options. Check each item. Retry only missing outputs.",
+      "description": "Process an ordered list using shared options. Mix public links and your own private uploads with an approved private originals profile. Check each item. Retry only missing outputs.",
       "inputSchema": {
         "type": "object",
         "properties": {
@@ -1090,9 +1091,10 @@
               "1440p",
               "1080p",
               "720p",
-              "480p"
+              "480p",
+              "360p"
             ],
-            "description": "2160p tries 2160p, 1440p, 1080p. Use fallback=exact to require one tier."
+            "description": "2160p tries 2160p, 1440p, 1080p, 720p, 480p and 360p. Use fallback=exact to require one tier."
           },
           "fallback": {
             "type": "string",
@@ -2778,7 +2780,8 @@
                   "1440p",
                   "1080p",
                   "720p",
-                  "480p"
+                  "480p",
+                  "360p"
                 ]
               },
               "fallback": {
@@ -4178,7 +4181,8 @@
                   "1440p",
                   "1080p",
                   "720p",
-                  "480p"
+                  "480p",
+                  "360p"
                 ]
               },
               "fallback": {
@@ -5293,7 +5297,7 @@
     {
       "name": "ytd_account_status",
       "title": "YouTube account · status",
-      "description": "Read local link and optional request state. No network or identity fields.",
+      "description": "Read local download access without a network call or account identity. For a linked channel, private_originals=ready allows an own private upload. For enable_export, ask the owner to choose Settings → YouTube → Enable private originals. For allow_client, enable MCP there. Never ask for credentials.",
       "inputSchema": {
         "type": "object",
         "properties": {

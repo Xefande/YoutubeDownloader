@@ -213,7 +213,13 @@ class AppView(tk.Tk):
         title.grid(row=0, column=1, sticky="w")
         self.lbl_title = ttk.Label(title, text=APP_NAME, style="Title.TLabel")
         self.lbl_title.pack(anchor="w")
-        ttk.Label(title, text=f"Version {__version__}", style="AppMuted.TLabel").pack(anchor="w")
+        version = f"Version {__version__}"
+        if self.isolated_profiles:
+            version += "  ·  Isolated profiles"
+        elif not getattr(sys, "frozen", False):
+            version += "  ·  Development"
+        self.lbl_version = ttk.Label(title, text=version, style="AppMuted.TLabel")
+        self.lbl_version.pack(anchor="w")
 
         self.profile_box = ttk.Combobox(bar, state="readonly", width=20, takefocus=True)
         self.profile_box.grid(row=0, column=3, padx=(10, 12))
@@ -224,6 +230,9 @@ class AppView(tk.Tk):
                                                command=self.toggle_account, style="Access.TCheckbutton")
         self.account_button.grid(row=0, column=5, padx=(0, 12))
         self.account_button.grid_remove()
+        self.channel_hint = ttk.Label(bar, text="Channel linked\nPublic access", style="AppMuted.TLabel")
+        self.channel_hint.grid(row=0, column=5, padx=(0, 12))
+        self.channel_hint.grid_remove()
         self.btn_settings = ttk.Button(bar, text="Settings", command=self.settings_window, style="Secondary.TButton")
         self.btn_settings.grid(row=0, column=6)
         self.btn_guides = ttk.Button(bar, text="Guides", command=self.show_guides, style="Secondary.TButton")
@@ -250,7 +259,15 @@ class AppView(tk.Tk):
         self.var_link_count = tk.StringVar(self)
         ttk.Label(head, textvariable=self.var_link_count, style="Muted.TLabel").grid(row=0, column=2, padx=10)
         self.btn_clear_urls = ttk.Button(head, text="Clear", command=self._clear_urls, style="Secondary.TButton")
-        self.btn_clear_urls.grid(row=0, column=3)
+        self.btn_clear_urls.grid(row=0, column=5)
+        self.btn_upload = ttk.Button(head, text="Download my upload", command=self.open_studio,
+                                     style="Secondary.TButton")
+        self.btn_upload.grid(row=0, column=4, padx=(0, 8))
+        self.btn_upload.grid_remove()
+        self.btn_watch = ttk.Button(head, text="Watch on YouTube", command=self.watch_video,
+                                    style="Secondary.TButton")
+        self.btn_watch.grid(row=0, column=3, padx=(0, 8))
+        self.btn_watch.grid_remove()
         row = ttk.Frame(card, style="CardBody.TFrame")
         row.grid(row=1, column=0, sticky="ew", pady=(8, 0))
         row.columnconfigure(0, weight=1)
@@ -280,7 +297,7 @@ class AppView(tk.Tk):
         self.txt_urls.bind("<Tab>", lambda e: self._move_focus(e.widget.tk_focusNext()))
         self.txt_urls.bind("<Shift-Tab>", lambda e: self._move_focus(e.widget.tk_focusPrev()))
         self.btn_paste = ttk.Button(head, text="Paste links", command=self._paste_links, style="Paste.TButton")
-        self.btn_paste.grid(row=0, column=4, padx=(8, 0))
+        self.btn_paste.grid(row=0, column=6, padx=(8, 0))
 
     @staticmethod
     def _move_focus(target):
@@ -474,6 +491,14 @@ class AppView(tk.Tk):
         self.btn_start = ttk.Button(actions, text="Download video", command=self._start_download, style="Primary.TButton",
                                     width=1)
         self.btn_start.grid(row=0, column=1, sticky="ew")
+        self.btn_save_own = ttk.Button(actions, text="Download my upload", command=self.save_own_video,
+                                       style="Primary.TButton", width=1)
+        self.btn_save_own.grid(row=0, column=1, sticky="ew")
+        self.btn_save_own.grid_remove()
+        self.btn_viewer = ttk.Button(actions, text="Use account & retry", command=self.download_as_viewer,
+                                     style="Primary.TButton", width=1)
+        self.btn_viewer.grid(row=0, column=1, sticky="ew")
+        self.btn_viewer.grid_remove()
         self._set_status("idle", "Ready", "Add a link to get started.")
 
     def _build_details(self, parent):
@@ -490,6 +515,14 @@ class AppView(tk.Tk):
         self.btn_jobs = ttk.Button(header, text="Jobs & files", style="Secondary.TButton", command=self.jobs_panel)
         self.btn_jobs.pack(side="right")
         self.btn_clear_log = ttk.Button(header, text="Clear log", command=self._clear_log, style="Secondary.TButton")
+        self.btn_verify_age = ttk.Button(header, text="Verify age on Google", command=self.open_age_check,
+                                         style="Secondary.TButton")
+        self.btn_offline = ttk.Button(header, text="YouTube offline", command=self.open_offline,
+                                      style="Secondary.TButton")
+        self.btn_access = ttk.Button(header, text="YouTube access", style="Primary.TButton",
+                                     command=self.open_download_access)
+        self.btn_studio = ttk.Button(header, text="Open in Studio", style="Secondary.TButton",
+                                     command=self.open_studio)
 
         log_shell = ttk.Frame(details, style="CardBody.TFrame")
         log_shell.grid(row=1, column=0, sticky="nsew", pady=(7, 0))
@@ -535,12 +568,29 @@ class AppView(tk.Tk):
     def _show_draft(self, *_):
         mode = self.var_mode.get()
         urls = self._get_urls()
+        one_video = self.watch_target(urls)
+        offer = self.studio_choice()
+        viewer = self.viewer_choice()
+        if one_video:
+            self.btn_watch.grid()
+        else:
+            self.btn_watch.grid_remove()
+        if (one_video and not self.channel_revision and not offer and not self.age_request_current(self._age_request)
+                and sys.platform == "win32" and self.profile != "default" and not self.profile_blocked):
+            self.btn_upload.configure(text="Check my upload" if self.var_dry.get() else "Download my upload")
+            self.btn_upload.grid()
+            self.btn_studio.pack_forget()
+        else:
+            self.btn_upload.grid_remove()
         dry = self.var_dry.get()
         buttons = {MODE_VIDEO: "Download video", MODE_AUDIO: "Download audio",
                    "video_only": "Download video only", "subtitles": "Download subtitles"}
         label = "Check only" if dry else buttons[mode]
         if self._compact and mode == "video_only" and not dry:
             label = "Video only"
+        if self._age_retry:
+            label = "Check with account" if dry else "Retry with account"
+        self.btn_preview.configure(text="Check with account" if self._age_retry else "Check download")
         height = QUALITY_PRESETS.get(self.var_quality.get())
         fmt = self.var_audio_label.get()
         summary = {MODE_VIDEO: "Video with sound", MODE_AUDIO: "Original audio" if fmt == "audio_original" else fmt.upper() + "  ·  Audio only",
@@ -555,14 +605,28 @@ class AppView(tk.Tk):
         self.btn_tab_options.configure(text="Options active" if dry or self.var_after.get().strip() else "More options")
         if self.downloading:
             label = "Checking…" if self.checking_download else "Working…"
-        self.btn_start.configure(text=label if len(urls) < 2 else f"{label}  ({len(urls)})")
+        self.btn_viewer.grid_remove()
+        self.btn_save_own.grid_remove()
+        if offer or viewer:
+            if viewer:
+                self.btn_viewer.grid()
+            else:
+                self.export_hint.set("Studio MP4  ·  Original audio  ·  No extra tracks")
+                self.btn_save_own.grid()
+            self.btn_start.configure(text="Retry as guest" if viewer else "Retry",
+                                     style="Secondary.TButton", width=13 if viewer else 8)
+            self.btn_start.grid_configure(column=0, padx=(0, 8))
+        else:
+            self.btn_start.grid_configure(column=1, padx=0)
+            self.btn_start.configure(text=label if len(urls) < 2 else f"{label}  ({len(urls)})",
+                                     style="Primary.TButton", width=1)
         self.btn_preview.configure(state="disabled" if self.downloading or self.updating or not urls or dry else "normal")
         if self.downloading and (self.own_job or not self.job):
             self.btn_preview.grid_remove()
             self.btn_cancel.grid()
         else:
             self.btn_cancel.grid_remove()
-            if dry:
+            if dry or offer or viewer:
                 self.btn_preview.grid_remove()
             else:
                 self.btn_preview.grid()

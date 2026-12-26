@@ -112,6 +112,14 @@ class MediaFiles(unittest.TestCase):
             return media_pipeline.download_one("https://youtu.be/YE7VzlLtp-4", 0, opts, None,
                                                "guest", check, lambda d: None)
 
+    def test_automatic_quality_names_folder_and_file_after_selected_tier(self):
+        self.data["formats"][0].update(format_note="720p")
+        saved = self.download(quality="2160p", fallback="auto", folder_template="{quality}")
+        path = Path(saved["file_path"])
+        self.assertEqual(path.parent.name, "720p")
+        self.assertTrue(path.name.endswith(".720p.mp4"))
+        self.assertTrue(path.is_file())
+
     def test_wrong_resolution_never_published(self):
         self.data["formats"][0].update(width=1920, height=1080)
         with self.assertRaises(AppError) as error:

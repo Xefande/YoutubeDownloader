@@ -4,10 +4,21 @@ param(
     [Parameter(Mandatory = $true)]
     [string]$SigningCertificateThumbprint,
     [string]$SignToolPath,
-    [string]$TimestampServer = "http://timestamp.digicert.com"
+    [string]$TimestampServer = "http://timestamp.digicert.com",
+    [ValidateNotNullOrEmpty()]
+    [string]$PublicGoogleDesktopClient,
+    [ValidateSet("Testing", "Production")]
+    [string]$GoogleAudience
 )
 
 $ErrorActionPreference = "Stop"
+if (-not $PublicGoogleDesktopClient -or -not $GoogleAudience) {
+    throw "A signed Windows release needs -PublicGoogleDesktopClient and -GoogleAudience Testing or Production. No implicit client-free release."
+}
+if (-not [IO.Path]::IsPathRooted($PublicGoogleDesktopClient) -or
+    -not (Test-Path -LiteralPath $PublicGoogleDesktopClient -PathType Leaf)) {
+    throw "Provide an absolute path to the dedicated Google Desktop app client outside the repository."
+}
 $root = (Resolve-Path (Join-Path $PSScriptRoot "..")).Path
 $buildPython = Join-Path $root ".venv-release\Scripts\python.exe"
 if (-not (Test-Path -LiteralPath $buildPython)) {
@@ -25,5 +36,7 @@ if ($ToolsDirectory) { $buildArgs += @("--tools", $ToolsDirectory) }
 $buildArgs += @("--signing-certificate-thumbprint", $SigningCertificateThumbprint,
                 "--timestamp-server", $TimestampServer)
 if ($SignToolPath) { $buildArgs += @("--signtool", $SignToolPath) }
+$buildArgs += @("--public-google-desktop-client", $PublicGoogleDesktopClient,
+                "--google-audience", $GoogleAudience.ToLowerInvariant())
 & $buildPython @buildArgs
 if ($LASTEXITCODE -ne 0) { throw "Release build failed (exit $LASTEXITCODE)." }

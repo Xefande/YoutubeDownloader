@@ -56,6 +56,8 @@ class Accounts151(unittest.TestCase):
             self.service.execute('account_status', dict(self.args, request_id=request), self.mcp)
         with self.assertRaises(AppError):
             self.store.execute('delete_profile', dict(name='editor', revision=self.store.execute('settings', {})['revision']))
+        fixture = HEADER + ROW + '.youtube.com\tTRUE\t/\tTRUE\t0\tLOGIN_INFO\tsynthetic\n.youtube.com\tTRUE\t/\tTRUE\t0\tSAPISID\tsynthetic\n'
+        self.path.write_text(fixture, 'ascii')
         data = self.service.approve('editor', request, self.path, cli=True)
         self.assertTrue(data['can_use'])
         access = self.service.access(self.args, self.instance, CLI)
@@ -74,7 +76,7 @@ class Accounts151(unittest.TestCase):
         self.service.execute('account_disconnect', dict(self.args, account_revision=data['account_revision']), GUI)
         with self.assertRaises(AppError):
             self.service.session(self.args, self.instance, CLI, access)
-        self.assertEqual(self.path.read_text('ascii'), HEADER + ROW)
+        self.assertEqual(self.path.read_text('ascii'), fixture)
 
     def test_pending_scope_replay_and_timeout(self):
         req = self.start()

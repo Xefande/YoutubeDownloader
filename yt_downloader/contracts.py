@@ -11,6 +11,11 @@ from urllib.parse import parse_qs, urlsplit
 from jsonschema import Draft202012Validator, FormatChecker
 
 API = Path(__file__).with_name("api_v1")
+AGE_CHECK_URL = "https://myaccount.google.com/age-verification"
+PRIVATE_VIDEO_MESSAGE = "This video is private."
+CONTENT_CONFIRMATION_MESSAGE = "YouTube requires confirmation for this video."
+
+
 ACTIVE = ("queued", "running", "cancel_requested")
 STATES = ("completed", "reused", "planned", "skipped", "failed", "partial", "cancelled")
 DOWNLOADS = ("download", "download_batch")
@@ -28,6 +33,14 @@ TOOLS = {t["name"][4:]: t for t in resource("tools.json")["tools"]}
 COMMANDS = {t["tool"][4:]: t for t in resource("commands.json")["examples"]}
 ERRORS = {e["code"]: e for e in resource("commands.json")["exit_codes"]}
 FORMATS = FormatChecker()
+
+
+def needs_age_check(error):
+    return bool(error and error.get("code") == "AUTH_REQUIRED" and AGE_CHECK_URL in error.get("action", ""))
+
+
+def private_denial(error):
+    return bool(error and error.get("code") == "AUTH_REQUIRED" and error.get("message") == PRIVATE_VIDEO_MESSAGE)
 
 
 class AppError(Exception):

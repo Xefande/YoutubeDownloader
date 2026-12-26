@@ -132,6 +132,8 @@ def normalize_config(raw: dict) -> AppConfig:
         "720p max": "720p max",
         "Up to 480p": "480p max",
         "480p max": "480p max",
+        "Up to 360p": "360p max",
+        "360p max": "360p max",
     }
     audio_migration = {
         "Csak hang (m4a \u00e2\u20ac\u201c gyors, konverzi\u0103\u0142 n\u0103\u00a9lk\u0103\u013dl)": "Audio only (m4a - fast, no conversion)",

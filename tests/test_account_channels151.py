@@ -14,7 +14,7 @@ from yt_downloader.application import Application
 from yt_downloader.contracts import AppError, PROTOCOLS, resource, validate_schema
 
 PROFILE = dict(profile='studio')
-FIXTURE = '# Netscape HTTP Cookie File\n.youtube.com\tTRUE\t/\tTRUE\t0\tTEST_ONLY\tsynthetic_151\n'
+FIXTURE = '# Netscape HTTP Cookie File\n.youtube.com\tTRUE\t/\tTRUE\t0\tLOGIN_INFO\tsynthetic\n.youtube.com\tTRUE\t/\tTRUE\t0\tSAPISID\tsynthetic\n.youtube.com\tTRUE\t/\tTRUE\t0\tTEST_ONLY\tsynthetic_151\n'
 
 
 @unittest.skipUnless(os.name == 'nt', 'Current-user Windows DPAPI required')

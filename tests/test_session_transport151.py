@@ -23,7 +23,10 @@ START = 'https://www.youtube.com/watch?v=YE7VzlLtp-4'
 
 
 def fixture():
-    return io.StringIO("# Netscape HTTP Cookie File\n.youtube.com\tTRUE\t/\tTRUE\t0\tTEST_ONLY\t" + MARKER + "\n")
+    return io.StringIO("# Netscape HTTP Cookie File\n"
+                       ".youtube.com\tTRUE\t/\tTRUE\t0\tLOGIN_INFO\tsynthetic\n"
+                       ".youtube.com\tTRUE\t/\tTRUE\t0\tSAPISID\tsynthetic\n"
+                       ".youtube.com\tTRUE\t/\tTRUE\t0\tTEST_ONLY\t" + MARKER + "\n")
 
 
 def fake_response(request, redirect):
@@ -87,7 +90,7 @@ class SessionTransport(unittest.TestCase):
 import io, os, sys
 from yt_downloader.media_probe import engine
 with engine({}, io.StringIO(sys.stdin.read()), lambda: None, lambda event: None) as ydl:
-    assert len(ydl.cookiejar) == 1
+    assert len(ydl.cookiejar) == 3
     ydl.save_cookies()
     os._exit(47)
 """

@@ -97,7 +97,9 @@ def execute(ydl, info, plan, opts, scope, item, check, progress):
     root = Path(opts["output"])
     if root.resolve() != root or not root.is_absolute() or cache.resolve() != cache:
         raise AppError("POLICY_DENIED", "Use an approved local output directory.")
-    targets = [destination(info, opts, out, n) for n, out in enumerate(plan.outputs)]
+    # Keep sidecars in the same folder and label the saved file with the actual tier.
+    naming = dict(opts, quality=plan.selected) if plan.selected else opts
+    targets = [destination(info, naming, out, n) for n, out in enumerate(plan.outputs)]
     root.mkdir(parents=True, exist_ok=True)
     with tempfile.TemporaryDirectory(prefix=".ytd-", dir=root, ignore_cleanup_errors=True) as scratch:
         work = Path(scratch)
@@ -192,7 +194,7 @@ def download_one(url, index, options, session, scope, check, progress):
     check()
     progress = OutputProgress(progress)
     with engine(options, session, check, progress) as ydl:
-        info = metadata(ydl, url, check)
+        info = metadata(ydl, url, check, session is not None)
         item = failed_item(index, url, options, AppError("INTERNAL"))
         item.update(error=None, video_id=info["id"])
         if options.get("after"):

@@ -1,5 +1,31 @@
 # Changelog
 
+## YouTube Downloader 1.5.12 for Windows x64
+
+Paste public videos and your own private uploads into a single list. The desktop checks for uploads owned by your linked channel. If Google requires export permission, a single approval starts the list. An existing valid approval is reused.
+
+- A private link from another channel no longer stops later downloads.
+- Activity distinguishes age restrictions, missing subtitles and saved videos. Automatic audio selection no longer prints internal track IDs.
+- The CLI and MCP share the same batch engine. Allow each client separately in Settings → YouTube.
+
+### Upgrading from 1.5.2
+
+The installer now includes Google sign-in for personal profiles. Use it to identify your own uploads, then grant export access when needed. The downloader checks the original file against the video and channel, and can save the available original above 720p. Updates keep your profiles. Uninstall removes them and keeps your downloaded media.
+
+### Install or update
+
+Download **YouTube-Downloader-Setup.exe**, close the app and run Setup. Choose **Update** to keep your profiles and settings. Windows may show a publisher warning because the installer uses a self-signed Xefande certificate.
+
+**SHA-256** `b0ed2350d6ec0c5f7589e207ad2d9d5c1d4a4d9412f0e044ab1901d065fb2bd4`
+
+**Installer size** 191,130,720 bytes
+
+### Private uploads
+
+Use a personal profile, link your own channel and approve private originals when asked. Google may prepare a server-side archive of all private uploads. The app saves only individually identifiable originals matching the submitted links. Download permissions do not override another channel's privacy or age restrictions. Public downloads work without sign-in.
+
+[User guide](https://github.com/Xefande/YoutubeDownloader/blob/v1.5.12/docs/USER_GUIDE.md) · [AI, CLI and MCP](https://github.com/Xefande/YoutubeDownloader/blob/v1.5.12/docs/AI_COMMAND.md) · [Magyar kiadási jegyzet](https://github.com/Xefande/YoutubeDownloader/blob/v1.5.12/docs/releases/v1.5.12_HU.md)
+
 ## 1.5.2 - Windows x64
 
 ### Live download progress

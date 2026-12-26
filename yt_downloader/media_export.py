@@ -123,6 +123,9 @@ def export(out, inputs, target, opts, check, progress=None):
     args = ["-nostdin", "-v", "error", "-n", "-xerror"]
     if out.kind == "video":
         args += ["-copyts"]
+        if all(track.fmt.get("protocol") == "m3u8_native" for track in out.tracks if track.kind != "subtitle"):
+            # MPEG-TS can start at a nonzero transport timestamp.
+            args += ["-start_at_zero"]
     for path in paths:
         args += ["-protocol_whitelist", "file", "-i", str(path)]
     counts = dict(video=0, audio=0, subtitle=0)

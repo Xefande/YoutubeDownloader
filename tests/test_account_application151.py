@@ -56,7 +56,7 @@ class ApplicationAccounts151(unittest.TestCase):
         self.assertEqual(other.execute('account_status', query)['exit_code'], 13)
         self.assertEqual(self.cli.execute('account_cancel', query)['exit_code'], 13)
         session = self.home / 'synthetic.txt'
-        session.write_text('# Netscape HTTP Cookie File\n.youtube.com\tTRUE\t/\tTRUE\t0\tTEST\tsynthetic\n','ascii')
+        session.write_text('# Netscape HTTP Cookie File\n.youtube.com\tTRUE\t/\tTRUE\t0\tLOGIN_INFO\tsynthetic\n.youtube.com\tTRUE\t/\tTRUE\t0\tSAPISID\tsynthetic\n.youtube.com\tTRUE\t/\tTRUE\t0\tTEST\tsynthetic\n','ascii')
         self.gui.accounts.approve('studio', request['request_id'], session, mcp=True)
         self.assertTrue(self.ok(self.extended, 'account_status', **query)['can_use'])
         self.assertFalse(self.ok(self.cli, 'account_status', **self.profile)['can_use'])

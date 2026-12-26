@@ -12,6 +12,7 @@ from .automation_ui import scroll_list, window
 from .presets import SUB_LANGS_UI, SUB_LANG_SHORT_LABELS, AUDIO_TRACK_LANGS_UI
 from .profile_store import language
 from .contracts import AppError
+from .desktop_lock import verify_desktop
 from .ui_theme import COLORS
 
 
@@ -143,6 +144,8 @@ class Profiles:
         self.saved = None
         self.profile_blocked = False
         self.account_revision = None
+        self._profile_instance = None
+        self._desktop_lock = None
         self.load_profile("default")
 
     def list_data(self, operation, field, **args):
@@ -159,7 +162,16 @@ class Profiles:
             data = self.store.execute("profile", {"name": name})
             choices = self.list_data("profiles", "profiles")
             extra = self.list_data("languages", "extra_languages", profile=name)
-            settings, _ = self.store.resolve_gui(name)
+            settings, instance = self.store.resolve_gui(name)
+            lock = self.service.accounts.desktop_lock(name, instance)
+            if lock and (self._profile_instance, self._desktop_lock) != (instance, lock):
+                try:
+                    verify_desktop(self.grab_current() or self)
+                except AppError as exc:
+                    self._set_status("warning", "Profile locked", exc.message)
+                    return False
+                if self.service.accounts.desktop_lock(name, instance) != lock:
+                    raise AppError("CONFLICT", "The profile lock changed. Please select the profile again.")
             if self.store.read()[1] != data["revision"]:
                 raise AppError("CONFLICT", "Profile changed during loading.")
         except Exception as exc:
@@ -176,7 +188,12 @@ class Profiles:
         self.profile_box.current(self.profile_ids.index(name))
         self.forget_private()
         profile_changed = self.profile != name
+        if self._desktop_lock and self._profile_instance != instance:
+            self.txt_urls.delete("1.0", "end")
+            self.txt_urls.edit_reset()
         self.profile = name
+        self._profile_instance = instance
+        self._desktop_lock = lock
         self.revision = data["revision"]
         self.display_name.set("default" if name == "default" else data["display_name"])
         self.extra_languages = list(extra)
@@ -217,11 +234,18 @@ class Profiles:
         # choice stays in effect until switching profiles or toggling it back.
         keep_guest = not profile_changed and self.account_revision is not None and not self.use_account.get()
         self.account_revision = None
+        self.youtube_browser = "Automatic"
+        self.channel_revision = None
+        self.private_originals = False
         if self.profile != "default":
             try:
                 status = self.service.accounts.details(self.profile)
+                self.youtube_browser = status.get("browser", "Automatic")
+                if status.get("google_channel"):
+                    self.channel_revision = status.get("google_revision")
                 if status["can_use"]:
                     self.account_revision = status["account_revision"]
+                    self.private_originals = status.get("session_method") == "original"
             except Exception:
                 self._log("Protected storage unavailable · using guest access.")
         self.use_account.set(bool(self.account_revision) and not keep_guest)
@@ -229,8 +253,19 @@ class Profiles:
             self.account_button.grid()
         else:
             self.account_button.grid_remove()
-        self.account_button.configure(state="normal" if self.account_revision else "disabled")
+        self.account_button.configure(state="normal" if self.account_revision else "disabled",
+                                      text="Private originals" if self.private_originals else "Use YouTube account")
+        self.show_channel_access(self.channel_revision)
         self.toggle_account()
+
+    def show_channel_access(self, revision):
+        self.cancel_upload_check()
+        self.channel_revision = revision
+        if self.channel_revision and not self.account_revision:
+            self.channel_hint.grid()
+        else:
+            self.channel_hint.grid_remove()
+        self._show_draft()
 
     def toggle_account(self):
         self.forget_private()
@@ -253,7 +288,7 @@ class Profiles:
         return self._save_config_from_ui(on_error=on_error) if action else True
 
     def profile_busy(self):
-        return self.updating or (self.downloading and self.own_job and not self.job)
+        return bool(self.upload_check) or self.updating or (self.downloading and self.own_job and not self.job)
 
     def pick_profile(self, event=None):
         index = self.profile_box.current()
@@ -300,20 +335,22 @@ class Profiles:
         name = self.profile
         if name == "default" or self.profile_busy() or self.profile_blocked:
             return
-        display = self.profile_names[name]
+        display = self.profile_choices[self.profile_ids.index(name)]
+        selected = self._profile_instance, self._desktop_lock
 
-        def delete(text, revision):
-            if text != display:
-                raise AppError("INVALID_REQUEST", "Enter the profile name exactly as shown.")
-            self.store.execute("delete_profile", {"name": name, "revision": revision})
+        def delete(_, revision):
+            if selected != (self._profile_instance, self._desktop_lock):
+                raise AppError("CONFLICT")
+            self.store.execute("delete_profile", {"name": name, "revision": revision}, confirmed_gui=selected)
             return "default"
 
         return self._profile_prompt(parent, "Delete profile",
-                                    f"Type “{display}” to delete this profile and its settings. "
-                                    "Downloaded files and running jobs are kept.",
-                                    "Delete profile", delete, "Profile deleted")
+                                    f"Delete “{display}” from this PC?\n\n"
+                                    "This removes its settings, saved connections and permissions. "
+                                    "Your downloads and YouTube account are kept.",
+                                    "Delete profile", delete, "Profile deleted", confirm_only=True)
 
-    def _profile_prompt(self, parent, heading, hint, action, commit, success):
+    def _profile_prompt(self, parent, heading, hint, action, commit, success, *, confirm_only=False):
         owner = parent or self
         revision, source = self.revision, self.profile
         top = window(owner, heading, "")
@@ -321,11 +358,12 @@ class Profiles:
         body.pack(fill="both", expand=True)
         ttk.Label(body, text=heading, style="SectionTitle.TLabel").pack(anchor="w")
         value = tk.StringVar(top)
-        entry = ttk.Entry(body, width=60, textvariable=value)
-        wrap = entry.winfo_reqwidth() - 6
+        entry = None if confirm_only else ttk.Entry(body, width=60, textvariable=value)
+        wrap = round(390 * max(1, top.winfo_fpixels("1i") / 96)) if confirm_only else entry.winfo_reqwidth() - 6
         ttk.Label(body, text=hint, style="Muted.TLabel", wraplength=wrap).pack(anchor="w", pady=(5, 16))
-        ttk.Label(body, text="Profile name").pack(anchor="w", pady=(0, 5))
-        entry.pack(fill="x")
+        if entry is not None:
+            ttk.Label(body, text="Profile name").pack(anchor="w", pady=(0, 5))
+            entry.pack(fill="x")
         error = ttk.Label(body, foreground=COLORS["danger_text"], wraplength=wrap)
         error.pack(anchor="w", pady=(4, 8))
         self.watch_value(top, value, lambda *_: error.configure(text=""))
@@ -353,28 +391,30 @@ class Profiles:
                     message = "Could not save your changes. Check the folder permissions."
                 elif exc.code == "CONFLICT":
                     message = "Profiles changed. Close this dialog and reload in Settings."
-                    if action == "Delete profile":
-                        message += " Check that YouTube is disconnected and no request is pending."
                 else:
                     message = str(exc)
                 error.configure(text=message)
-                entry.focus_set()
-                entry.selection_range(0, "end")
+                if entry is not None:
+                    entry.focus_set()
+                    entry.selection_range(0, "end")
+                else:
+                    cancel.focus_set()
                 return "break"
+            next_tab = getattr(parent, "settings_tab", "Profiles")
             top.destroy()
             if parent is not None:
                 parent.destroy()
             if self.load_profile(name):
                 self._set_status("success", success, self.display_name.get())
                 if parent is not None:
-                    self.settings_window()
+                    self.settings_window(next_tab)
             return "break"
 
         primary = ttk.Button(actions, text=action, command=submit, style="Primary.TButton")
         primary.pack(side="right")
         cancel = ttk.Button(actions, text="Cancel", command=close, style="Secondary.TButton")
         cancel.pack(side="right", padx=(0, 8))
-        for widget in (entry, primary):
+        for widget in ((primary,) if confirm_only else (entry, primary)):
             widget.bind("<Return>", submit)
             widget.bind("<KP_Enter>", submit)
         cancel.bind("<Return>", close)
@@ -384,7 +424,7 @@ class Profiles:
         top.resizable(False, False)
         center_dialog(top)
         top.grab_set()
-        entry.focus_set()
+        (cancel if confirm_only else entry).focus_set()
         return top
 
     def _save_config_from_ui(self, *, on_error=None):
@@ -416,7 +456,10 @@ class Profiles:
         self._set_status("success", "Saved", self.display_name.get())
         return True
 
-    def settings_window(self, tab="Profiles"):
+    def settings_window(self, tab="Profiles", *, download_access=False):
+        if self.upload_check:
+            self._log("Finish or cancel the Chrome action before switching profiles.")
+            return
         if self.updating:
             self._set_status("running", "Updating", "Wait for the update before changing settings.")
             return
@@ -445,12 +488,38 @@ class Profiles:
         box.configure(width=22)
         panel = ttk.Frame(body, style="CardBody.TFrame")
         panel.pack(fill="both", expand=True)
+        account = None
 
         def explain(message):
             error.configure(text=message)
 
+        def save_access():
+            if account is None or not account.has_edits():
+                return True
+            try:
+                pending = account.data.get("request_state") == "pending"
+                if not account.save_edits():
+                    return False
+            except Exception:
+                message = "YouTube choices were not saved. Check the request and reload before trying again."
+                explain(message)
+                self._set_status("error", "Access not saved", message)
+                return False
+            if pending and account.data.get("request_state") == "pending":
+                self._set_status("success", "Choices saved", "Return to YouTube to finish linking this profile.")
+            else:
+                self._set_status("success", "YouTube settings saved", self.profile_names[self.profile])
+            return True
+
+        def confirm_access():
+            if account is None or not account.has_edits():
+                return True
+            decision = messagebox.askyesnocancel("YouTube access", "Save changes to YouTube access?",
+                                                 parent=top, default="cancel")
+            return decision is not None and (not decision or save_access())
+
         def close():
-            if self.profile_blocked or self.confirm_edits(top, explain):
+            if self.profile_blocked or (confirm_access() and self.confirm_edits(top, explain)):
                 if not self.profile_blocked and self.snapshot() != self.saved:
                     self.load_profile(self.profile)
                 top.destroy()
@@ -463,10 +532,25 @@ class Profiles:
                     messagebox.showerror("Settings", str(exc), parent=top)
             return run
 
-        def switch(name, page="Profiles"):
+        def switch(name, page=None):
+            page = page or top.settings_tab
             if self.load_profile(name):
                 top.destroy()
                 self.settings_window(page)
+            else:
+                filter_list()
+                explain("Profile unavailable or locked. Complete Windows Hello and try again.")
+
+        def toggle_lock():
+            try:
+                verify_desktop(top)
+                self._desktop_lock = self.service.accounts.set_desktop_lock(
+                    self.profile, self._profile_instance, self._desktop_lock)
+            except AppError as exc:
+                explain(exc.message)
+                return
+            explain("")
+            show("Profiles")
 
         visible = []
 
@@ -474,7 +558,7 @@ class Profiles:
             if not box.curselection():
                 return
             name = visible[box.curselection()[0]]
-            if name != self.profile and self.confirm_edits(top, explain):
+            if name != self.profile and confirm_access() and self.confirm_edits(top, explain):
                 switch(name)
             else:
                 filter_list()
@@ -495,6 +579,8 @@ class Profiles:
         box.bind("<Return>", select)
 
         def create(copy=False):
+            if not confirm_access():
+                return
             self.add_profile_dialog(parent=top, copy=copy, on_error=explain)
             heading.configure(text=self.profile_box.get())
             filter_list()
@@ -515,10 +601,16 @@ class Profiles:
         content = _settings_content(panel)
 
         def save():
-            if self._save_config_from_ui(on_error=explain):
+            if account is not None and account.connecting():
+                explain("Wait for the channel check or choose Cancel first.")
+                return
+            # A change in the YouTube tab does not require rewriting unrelated
+            # media preferences. Preserve drafts when either operation fails.
+            only_access = account is not None and account.has_edits() and self.snapshot() == self.saved
+            if (only_access or self._save_config_from_ui(on_error=explain)) and save_access():
                 top.destroy()
 
-        ttk.Button(actions, text="Reload", width=0, command=lambda: self.confirm_edits(top, explain)
+        ttk.Button(actions, text="Reload", width=0, command=lambda: confirm_access() and self.confirm_edits(top, explain)
                    and switch(self.profile)).pack(side="left")
         ttk.Button(actions, text="Delete profile", width=0, state="disabled" if self.profile == "default" else "normal",
                    command=guarded(lambda: self._delete_profile_dialog(top))).pack(side="left", padx=6)
@@ -526,9 +618,16 @@ class Profiles:
         ttk.Button(actions, text="Discard", width=0, command=lambda: switch(self.profile)).pack(side="right", padx=6)
 
         def show(name):
+            nonlocal account
+            if account is not None and account.connecting() and name != "YouTube":
+                account.channel_panel.cancel()
+            top.settings_tab = name
             content.master.yview_moveto(0)
             for widget in content.winfo_children():
-                widget.destroy()
+                if widget is account:
+                    widget.pack_forget()
+                else:
+                    widget.destroy()
             for item in nav.winfo_children():
                 item.configure(style="Primary.TButton" if item.cget("text") == name else "Secondary.TButton")
             if name == "Profiles":
@@ -541,8 +640,29 @@ class Profiles:
                         "Linking an account in the YouTube tab is optional.")
                 ttk.Label(content, text=hint, wraplength=round(420 * scale),
                           style="Muted.TLabel").pack(anchor="w", pady=(2, 14))
-                ttk.Button(content, text="Edit media settings", command=top.destroy,
+                ttk.Button(content, text="Edit media settings", command=lambda: confirm_access() and top.destroy(),
                            style="Secondary.TButton").pack(anchor="w")
+                if self.profile != "default":
+                    from .windows_hello import supported_os
+                    hello_available = supported_os()
+                    ttk.Label(content, text="Windows Hello", style="SectionTitle.TLabel").pack(
+                        anchor="w", pady=(16, 2))
+                    hint = ("Require Windows verification when opening this desktop profile. "
+                            "CLI and MCP access is managed separately on the YouTube tab. "
+                            "Leaving a locked profile clears its pasted links." if hello_available else
+                            "Profile locking requires Windows 11 or later. You can still link a YouTube "
+                            "account on the YouTube tab.")
+                    ttk.Label(content, text=hint,
+                              wraplength=round(420 * scale), style="Muted.TLabel").pack(anchor="w", pady=4)
+                    row = ttk.Frame(content, style="CardBody.TFrame")
+                    row.pack(anchor="w")
+                    ttk.Button(row, text="Turn off Windows Hello" if self._desktop_lock else "Enable Windows Hello",
+                               state="normal" if hello_available else "disabled",
+                               command=toggle_lock, style="Secondary.TButton").pack(side="left")
+                    if self._desktop_lock:
+                        ttk.Button(row, text="Lock now", command=lambda: confirm_access() and
+                                   self.confirm_edits(top, explain) and switch("default"),
+                                   style="Secondary.TButton").pack(side="left", padx=6)
                 ttk.Label(content, text=f"Automation ID (CLI and MCP)   ·   {self.profile}",
                           wraplength=round(420 * scale), style="Muted.TLabel").pack(anchor="w", pady=(18, 0))
             elif name == "Languages":
@@ -550,12 +670,18 @@ class Profiles:
             elif name == "YouTube":
                 def changed():
                     self.reload_identity()
-                    show("YouTube")
-                AccountPanel(content, self.service.accounts, self.profile,
-                             self.profile_names[self.profile], changed).pack(fill="both", expand=True)
+                    account.refresh()
+                if account is None:
+                    account = AccountPanel(content, self.service.accounts, self.profile,
+                                           self.profile_names[self.profile], changed)
+                    if download_access and self.profile != "default" and hasattr(account, "advanced_button"):
+                        account.show_advanced()
+                elif not account.has_edits():
+                    account.refresh()
+                account.pack(fill="both", expand=True)
             else:
                 ttk.Label(content, textvariable=self.var_tool_status, style="Muted.TLabel").pack(anchor="w")
-                ttk.Button(content, text="Check versions & review changes", command=lambda: (
+                ttk.Button(content, text="Check versions & review changes", command=lambda: confirm_access() and (
                     top.destroy(), self._start_update_tools())).pack(anchor="w", pady=16)
                 ttk.Label(content, text="Verified updates need exclusive access. Busy tools stay in place. "
                           "The activity log shows component and rollback results.", style="Muted.TLabel",

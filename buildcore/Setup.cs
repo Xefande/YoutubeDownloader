@@ -121,6 +121,7 @@ internal sealed class Installer : Form {
     readonly Label title, description, state;
     readonly Button primary, secondary;
     readonly ProgressBar bar;
+    readonly LinkLabel notice;
     bool running;
     internal bool Completed { get; private set; }
 
@@ -131,18 +132,67 @@ internal sealed class Installer : Form {
         return item;
     }
     Button ControlButton(string value, int x, int w, bool accent) {
-        var item = new Button { Text=value, Location=new Point(x,287), Size=new Size(w,43),
+        var item = new Button { Text=value, Location=new Point(x,320), Size=new Size(w,43),
             FlatStyle=FlatStyle.Flat, BackColor=accent ? mint : Color.FromArgb(42,50,62),
             ForeColor=accent ? BackColor : text, Cursor=Cursors.Hand, Font=new Font("Segoe UI",10,FontStyle.Bold) };
         item.FlatAppearance.BorderSize = 0;
         Controls.Add(item);
         return item;
     }
+    // Display the same text that will be installed with the English user guide.
+    // This never opens a browser, executes Markdown or writes an extracted file.
+    internal static string ReadNotice() {
+        using (var stream = typeof(Setup).Assembly.GetManifestResourceStream("payload.zip"))
+        using (var archive = new ZipArchive(stream, ZipArchiveMode.Read)) {
+            var entry = archive.GetEntry(Payload.Folder + "/docs/USER_GUIDE.md");
+            if (entry == null || entry.Length > 512 * 1024) throw new InvalidDataException();
+            using (var reader = new StreamReader(entry.Open())) {
+                string text = reader.ReadToEnd().Replace("\r\n","\n");
+                const string heading = "\n## Privacy policy and terms of use\n";
+                int start = text.LastIndexOf(heading, StringComparison.Ordinal);
+                if (start < 0) throw new InvalidDataException();
+                return text.Substring(start + heading.Length).Trim().Replace("### ", "").Replace("\n","\r\n");
+            }
+        }
+    }
+
+    void SetNoticeText() {
+        const string terms = "Privacy policy and terms of use";
+        string lead = "By clicking " + primary.Text + ", you agree to the ";
+        notice.Text=lead+terms+".";
+        notice.LinkArea=new LinkArea(lead.Length,terms.Length);
+    }
+
+    void ShowNotice() {
+        string content;
+        try { content = ReadNotice(); }
+        catch (IOException) { state.Text="Unable to read the notice. Download the installer again."; return; }
+        catch (InvalidDataException) { state.Text="Incomplete installer. Download it again."; return; }
+        using (var page = new Form()) {
+            page.Text="Privacy policy and terms of use";
+            page.StartPosition=FormStartPosition.CenterParent;
+            page.ClientSize=new Size(650,495);
+            page.MinimumSize=new Size(370,270);
+            page.BackColor=BackColor;
+            page.Padding=new Padding(18);
+            page.ShowInTaskbar=false;
+            var body = new TextBox { Multiline=true, ReadOnly=true, ScrollBars=ScrollBars.Vertical,
+                Dock=DockStyle.Fill, BackColor=BackColor, ForeColor=text, BorderStyle=BorderStyle.None,
+                Font=new Font("Segoe UI",10), Text=content };
+            var close = new Button { Text="Close", Dock=DockStyle.Bottom, Height=37, FlatStyle=FlatStyle.Flat,
+                ForeColor=BackColor, BackColor=mint, DialogResult=DialogResult.Cancel };
+            page.Controls.Add(body);
+            page.Controls.Add(close);
+            page.CancelButton=close;
+            page.ShowDialog(this);
+        }
+    }
+
     internal Installer() {
         SuspendLayout();
         AutoScaleDimensions = new SizeF(96,96);
         AutoScaleMode = AutoScaleMode.Dpi;
-        ClientSize = new Size(552,358);
+        ClientSize = new Size(552,391);
         StartPosition = FormStartPosition.CenterScreen;
         FormBorderStyle = FormBorderStyle.FixedSingle;
         MaximizeBox = false;
@@ -162,6 +212,11 @@ internal sealed class Installer : Form {
         Controls.Add(bar);
         primary = ControlButton(Setup.Action,350,172,true);
         secondary = ControlButton("Cancel",220,118,false);
+        notice = new LinkLabel { Location=new Point(28,272), Size=new Size(498,44),
+            ForeColor=muted, LinkColor=mint, ActiveLinkColor=text, Font=new Font("Segoe UI",9) };
+        SetNoticeText();
+        notice.LinkClicked += delegate { ShowNotice(); };
+        Controls.Add(notice);
         AcceptButton = primary;
         CancelButton = secondary;
         primary.Click += delegate { BeginInstall(); };
@@ -180,6 +235,7 @@ internal sealed class Installer : Form {
         }
         if (running) return;
         running=true;
+        notice.Visible=false;
         primary.Enabled=secondary.Enabled=false;
         title.Text="Setting up YouTube Downloader";
         bar.Visible=true;
@@ -198,6 +254,10 @@ internal sealed class Installer : Form {
             description.Text=Completed ? "Paste a link to get started. No sign-in is required.\nYou can also open the app from the Start menu." :
                 "Close the app and any active downloads. Check free disk space\nand folder permissions, then try again.";
             primary.Text=Completed ? "Open app" : "Try again";
+            if (!Completed) {
+                SetNoticeText();
+                notice.Visible=true;
+            }
             if (Completed && (int)e.Result == 3)
                 description.Text="Installed successfully. Some shortcuts could not be created.\nOpen the app here or use the folder below.";
             secondary.Text="Close";

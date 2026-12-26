@@ -377,6 +377,7 @@ def _run_job(app, jid, token, payload):
     from . import media_pipeline as media
     options["_guard"] = guard
     options["_check"] = check
+    options["_scope"] = scope
     options["_cache_dir"] = str(app.state / "exports" / scope)
     items = []
     completed = {}
@@ -417,8 +418,13 @@ def _run_job(app, jid, token, payload):
                         item["status"] = "reused"
                 else:
                     progress(dict(phase="probing"))
-                    with closing_session(app, profile) as session:
-                        item = media.download_one(url, idx, options, session, scope, check, progress)
+                    item = None
+                    if access.get("private_uploads") and options.get("scope") != "playlist":
+                        from . import owner_download
+                        item = owner_download.download(app.accounts, profile, url, idx, options, check, progress)
+                    if item is None:
+                        with closing_session(app, profile) as session:
+                            item = media.download_one(url, idx, options, session, scope, check, progress)
                     if item["status"] in ("completed", "planned", "reused"):
                         completed[url] = item
                 item["input_index"] = payload["indices"][idx]
@@ -463,7 +469,12 @@ def worker_entry(argv):
                     pass
             from .media_pipeline import probe
             with tool_access(app_paths.APP_DIR, exclusive=False), closing_session(app, profile) as session:
-                data = probe({**payload["options"], "_check": check}, session, payload["scope"])
+                video = None
+                if payload["access"].get("private_uploads"):
+                    from . import owner_download
+                    video = owner_download.identify(app.accounts, profile, payload["options"]["url"], check)
+                data = (owner_download.probe(video, payload["scope"]) if video else
+                        probe({**payload["options"], "_check": check}, session, payload["scope"]))
                 check()
             response = result("probe", data)
         except Exception as exc:

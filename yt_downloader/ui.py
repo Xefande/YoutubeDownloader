@@ -44,6 +44,8 @@ class App(Profiles, Media, Automation, AppView):
         if config_path is not None:
             context["home"] = config_path.parent
         self.service = Application(context)
+        self.service.accounts.allow_source_client = not hidden and not getattr(sys, "frozen", False)
+        self.isolated_profiles = config_path is not None
         self.cfg = AppConfig()
         self.init_automation()
 
@@ -63,6 +65,10 @@ class App(Profiles, Media, Automation, AppView):
         self.init_media()
         self.init_profiles()
         self.check_identity()
+        from .browser_windows import BrowserWindows
+        self.browser_windows = BrowserWindows()
+        if not hidden and sys.platform == "win32":
+            self.browser_windows.start()
         self.protocol("WM_DELETE_WINDOW", self._request_close)
         self._poll_log_queue()
         # Realize the native wrapper while hidden, then style it before the
@@ -195,6 +201,13 @@ class App(Profiles, Media, Automation, AppView):
 
     def _on_urls_modified(self, _event: tk.Event | None = None) -> None:
         if self.txt_urls.edit_modified():
+            self.clear_retry_choices()
+            self.btn_offline.pack_forget()
+            self.btn_studio.pack_forget()
+            self.btn_verify_age.pack_forget()
+            self.btn_access.pack_forget()
+            if self.upload_check:
+                self.upload_check.cancel()
             self.txt_urls.edit_modified(False)
             self._refresh_ready_state()
 
@@ -315,6 +328,10 @@ class App(Profiles, Media, Automation, AppView):
         self.txt_log.delete("1.0", "end")
         self.txt_log.configure(state="disabled")
         self.btn_clear_log.pack_forget()
+        self.btn_verify_age.pack_forget()
+        self.btn_offline.pack_forget()
+        self.btn_access.pack_forget()
+        self.btn_studio.pack_forget()
         self.activity_heading.configure(text="Activity")
         self.activity_empty.place(x=11, y=7)
 
@@ -367,6 +384,9 @@ class App(Profiles, Media, Automation, AppView):
         if self._is_destroying:
             return
         self._is_destroying = True
+        self.cancel_upload_check()
+        if hasattr(self, "browser_windows"):
+            self.browser_windows.close()
         self.tips.hide()
         self.cancel_job_timer()
         self.cancel_idle_actions()
@@ -388,6 +408,11 @@ class App(Profiles, Media, Automation, AppView):
             self._set_status("running", "Updating", "Please wait for the tool update to finish before closing.")
             return
         if not self.confirm_edits():
+            return
+        if self.upload_check:
+            # Chrome owns an already-started transfer. Do not trap the UI
+            # behind an unresponsive browser provider on shutdown.
+            self.destroy()
             return
         if self.downloading and self.own_job:
             choice = messagebox.askyesnocancel(APP_NAME, "Continue your download in the background?\n\n"
@@ -413,6 +438,8 @@ class App(Profiles, Media, Automation, AppView):
         if not self.downloading or self.cancel_event.is_set() or (self.job and not self.own_job):
             return
         self.cancel_event.set()
+        if self.upload_check:
+            self.upload_check.cancel()
         self.progress.show_transfer(None)
         self._log("Stopping at the next safe point…")
         if self.job and self.own_job:
@@ -498,6 +525,13 @@ class App(Profiles, Media, Automation, AppView):
 
         self.profile_box.configure(state="disabled" if self.updating else "readonly")
         self.account_button.configure(state="normal" if self.account_revision and not self.updating else "disabled")
+        if self.upload_check:
+            self.profile_box.configure(state="disabled")
+            self.account_button.configure(state="disabled")
+        self.btn_settings.configure(state="disabled" if self.upload_check else "normal")
+        self.btn_watch.configure(state="disabled" if self.upload_check else "normal")
+        self.btn_jobs.configure(state="disabled" if self.upload_check else "normal")
+        self.btn_upload.configure(state=state)
         self._refresh_mode_ui()
         self._refresh_subs_ui()
         if busy:
@@ -514,6 +548,8 @@ class App(Profiles, Media, Automation, AppView):
 
     def _start_download(self) -> None:
         if self.downloading or self.updating:
+            return
+        if self._age_retry and not self.prepare_age_retry():
             return
         try:
             op, args = self.request()

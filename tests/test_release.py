@@ -35,7 +35,10 @@ class ReleaseTests(unittest.TestCase):
         for name in release.PACKAGE_FILES:
             (package / name).parent.mkdir(parents=True, exist_ok=True)
             (package / name).write_text("fixture", encoding="utf-8")
-        release.write_manifest(package, {"name": release.APP_NAME, "window_title": release.WINDOW_TITLE, "app_id": release.APP_ID, "version": __version__, "source_commit": "a" * 40, "source_dirty": False})
+        release.write_manifest(package, {"name": release.APP_NAME, "window_title": release.WINDOW_TITLE,
+                                         "app_id": release.APP_ID, "version": __version__,
+                                         "source_commit": "a" * 40, "source_dirty": False,
+                                         "public_google_desktop_client": True, "google_audience": "testing"})
         return package
 
     def test_manifest_detects_changed_missing_and_extra_files(self):
@@ -285,6 +288,48 @@ class InstallerTests(unittest.TestCase):
             str(self.package / "install.ps1"), "-Mode", mode, "-SkipShortcuts",
         ], env=self.env, capture_output=True, text=True, timeout=30)
 
+    def legacy_home(self):
+        self.target.mkdir()
+        (self.target / "profiles.json").write_text(json.dumps({
+            "schema_version": 1, "profiles": {"default": {}, "old": {}},
+        }))
+        (self.target / "profiles.lock").touch()
+        shutil.copy2(release.ROOT / "vod_downloader.config.json", self.target / "vod_downloader.config.json")
+        private = ["profiles.json", "profiles.json.bak", "vault/bindings.dat",
+                   "state/" + "a" * 20 + "/jobs.sqlite3"]
+        for name in private[1:] + ["vault/notes.dat", "downloads/profiles.json"]:
+            path = self.target / name
+            path.parent.mkdir(exist_ok=True, parents=True)
+            path.write_bytes(b"fixture")
+        return [self.target / name for name in private]
+
+    def test_clean_install_after_157_uninstall(self):
+        private = self.legacy_home()
+        result = self.run_installer("Install")
+        self.assertEqual(result.returncode, 0, result.stderr)
+        for path in private:
+            self.assertFalse(path.exists(), path)
+        for name in ("vault/notes.dat", "downloads/profiles.json"):
+            self.assertEqual((self.target / name).read_bytes(), b"fixture")
+        result = self.run_installer("Uninstall")
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertFalse((self.target / "profiles.lock").exists())
+
+    def test_legacy_without_vault(self):
+        self.legacy_home()
+        shutil.rmtree(self.target / "vault")
+        result = self.run_installer("Install")
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertFalse((self.target / "profiles.json").exists())
+
+    def test_locked_legacy_backup_restores_profiles(self):
+        private = self.legacy_home()
+        before = [path.read_bytes() for path in private]
+        with private[1].open("rb"):
+            self.assertNotEqual(self.run_installer("Install").returncode, 0)
+        self.assertEqual(before, [path.read_bytes() for path in private])
+        self.assertFalse((self.target / "YTDownloader.exe").exists())
+
     def test_two_first_installs_preserve_one_complete_payload(self):
         from concurrent.futures import ThreadPoolExecutor
         import uuid
@@ -306,6 +351,15 @@ class InstallerTests(unittest.TestCase):
         downloads.mkdir()
         user_video = downloads / "my-video.mp4"
         user_video.write_bytes(b"my-content")
+        state = "state/" + "a" * 20
+        private = ["profiles.json", "profiles.json.bak", "profiles.delete-pending", "profiles.lock", "vault/bindings.dat",
+                   "vault/bindings.revoked-" + "0" * 32 + ".dat",
+                   *(state + "/jobs.sqlite3" + suffix for suffix in ("", "-wal", "-shm", "-journal"))]
+        keep = ["vault/notes.dat", "downloads/profiles.json", state + "/clip.mp4", "state/personal/jobs.sqlite3"]
+        for name in private + keep:
+            path = self.target / name
+            path.parent.mkdir(parents=True, exist_ok=True)
+            path.write_bytes(b"example")
         (self.target / "YTDownloader.exe").write_bytes(b"old-payload")
         upgrade = self.run_installer("Install")
         self.assertEqual(upgrade.returncode, 0, upgrade.stderr)
@@ -313,11 +367,52 @@ class InstallerTests(unittest.TestCase):
         self.assertEqual((self.target / "YTDownloader.exe").read_bytes(), b"new-payload")
         self.assertEqual((self.target / release.SHORTCUT_ICON).read_bytes(), (release.ASSETS / "app.ico").read_bytes())
         self.assertFalse(list(self.target.glob(".install-*")))
+        for name in private:
+            self.assertEqual((self.target / name).read_bytes(), b"example")
+        with (self.target / "vault/bindings.dat").open("rb"):
+            self.assertNotEqual(self.run_installer("Uninstall").returncode, 0)
+        self.assertTrue((self.target / ".installation-id").exists())
+        self.assertTrue((self.target / "profiles.json").exists())
         uninstall = self.run_installer("Uninstall")
         self.assertEqual(uninstall.returncode, 0, uninstall.stderr)
+        for name in private:
+            self.assertFalse((self.target / name).exists(), name)
+        for name in keep:
+            self.assertEqual((self.target / name).read_bytes(), b"example")
         self.assertFalse((self.target / "YTDownloader.exe").exists())
         self.assertEqual(config.read_bytes(), b"user-settings")
         self.assertEqual(user_video.read_bytes(), b"my-content")
+        self.assertEqual(self.run_installer("Install").returncode, 0)
+        self.assertFalse((self.target / "profiles.json").exists())
+        self.assertFalse((self.target / "vault/bindings.dat").exists())
+        self.assertEqual(user_video.read_bytes(), b"my-content")
+
+    def test_real_profile_and_protected_account_are_removed_only_on_uninstall(self):
+        from yt_downloader import app_paths
+        from yt_downloader.account_service import AccountService
+        self.assertEqual(self.run_installer("Install").returncode, 0)
+        with patch.object(app_paths, "APP_DIR", self.target), \
+                patch.object(app_paths, "DEFAULT_CONFIG_PATH", self.target / "missing"):
+            service = AccountService(self.target)
+            rev = service.store.execute("profiles", {})["revision"]
+            service.store.execute("create_profile", dict(name="local-test", revision=rev))
+            before = service.details("local-test")
+            service.execute("account_connect", dict(profile="local-test", idempotency_key="test-uninstall",
+                            account_revision=before["account_revision"]), {"channel": "gui"})
+            self.assertEqual(self.run_installer("Install").returncode, 0)
+            self.assertEqual(service.details("local-test")["request_state"], "pending")
+            uninstall = self.run_installer("Uninstall")
+            self.assertEqual(uninstall.returncode, 0, uninstall.stderr)
+            self.assertFalse(service.vault.path.exists())
+            self.assertFalse(service.store.path.exists())
+            self.assertEqual(self.run_installer("Install").returncode, 0)
+            fresh = AccountService(self.target)
+            listing = fresh.store.execute("profiles", {})
+            self.assertEqual([item["name"] for item in listing["profiles"]], ["default"])
+            fresh.store.execute("create_profile", dict(name="local-test", revision=listing["revision"]))
+            state = fresh.details("local-test")
+            self.assertEqual(state["state"], "unlinked")
+            self.assertNotEqual(before["account_revision"], state["account_revision"])
 
     def test_incomplete_payload_fails_before_changing_installation(self):
         (self.package / "app" / "ffprobe.exe").unlink()

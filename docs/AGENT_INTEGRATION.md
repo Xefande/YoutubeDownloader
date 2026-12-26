@@ -1,4 +1,28 @@
-# YouTube Downloader 1.5.2 for agents and Windows programs
+# YouTube Downloader 1.5.12 for agents and Windows programs
+
+### Save a private original from your channel
+
+Run `YTDownloader.exe account status --profile editor --json` or call `ytd_account_status` on a permitted profile. Check `data.private_originals`. A linked channel with `enable_export` still needs the owner's approval. For `allow_client`, enable the requested client locally. For `renew` or `review_access`, review the profile in Settings. Proceed with a private original only when the value is `ready`. Never automate the Google consent screen.
+
+The Windows app works on its own. You can use it without Codex, an AI assistant or an AI subscription.
+
+1. Select the personal profile linked to the uploading channel. Paste one link to your own private video. **Check download** uses the linked channel to check the original resolution when available. It starts no export and needs only the channel permission.
+2. Choose **Video + audio** or **Video only**, MP4 or MKV, a resolution limit and the destination. Click **Download video**. If the app asks you to **Enable private originals**, approve the separate Google Data Portability request in Chrome with the same account as the channel. The download resumes automatically after approval.
+3. You can also enable this permission in **Settings → YouTube**. Check the duration Google offers before approving. Renew expired access there when needed. If Google limits sign-in to invited accounts, use an invited account. Allow CLI and MCP individually in Settings before using them.
+
+**Mixed lists.** With a linked channel, paste public links and your own private links together. Before starting a list, the app checks which private videos belong to that channel. If needed, approve private originals once and the submitted list starts automatically. While approval is valid, single links and mixed lists use matching originals when Google supplies them without another sign-in. A private video from another channel can fail independently. Private originals permission gives no viewer access to age-restricted public videos.
+
+With the relevant permissions approved, repeat `--url` for CLI `download` or send `urls` to MCP `ytd_download_batch`.
+
+Google may take time to prepare a server-side archive containing **all your private uploads**. The app reads the archive index and transfers only the video matching your link. If it cannot identify that file unambiguously or retrieve it separately, the transfer stops. Check the job status before assuming it finished.
+
+The app keeps the highest available resolution within your maximum. It scales down only above that limit and never upscales. An exact request above the source resolution fails. **Video + audio** keeps the original audio when present. A verified silent original stays silent with a warning. A required missing audio track stops the download. Missing optional subtitles can leave a playable file with a partial result. Check the actual resolution and warnings.
+
+A linked channel hides **Download my upload**. That manual Studio button remains available on personal Windows profiles without a linked channel.
+
+For a private original, use the normal single-link CLI operation with `--url URL --profile editor --require-account --output DIRECTORY` after `download`. In MCP use `ytd_download` with `url`, `output`, `profile: "editor"` and `require_account: true`. Replace the profile, URL and absolute output directory with the approved values. Keep the default video and audio mode. Poll the returned job. Preserve access errors and wait for the user to approve or renew access in the desktop app.
+
+Only the Windows desktop app can use YouTube Studio for your own upload. Select a personal profile without a linked channel, paste one link and click **Download my upload** next to it. CLI and MCP cannot invoke this action.
 
 Use the **CLI** when your program can launch a process per request. Use **MCP** when the host can keep a local subprocess alive and call its advertised tools. Both reach the same local application. The GUI is where the owner can review a link request. Public sources work as a guest.
 
@@ -25,7 +49,7 @@ New-Item -ItemType Directory -Force -Path $out | Out-Null
 ```
 
 
-The default installed program is `%LOCALAPPDATA%\YTDownloader\YTDownloader.exe`. Use the resulting full executable path as the host's command. Setup is a one-time installer. Point clients to the installed EXE. Starting the EXE without arguments opens the desktop app. A successful version check identifies `1.5.2`. The last two commands read capabilities and local profiles without contacting a media provider.
+The default installed program is `%LOCALAPPDATA%\YTDownloader\YTDownloader.exe`. Use the resulting full executable path as the host's command. Setup is a one-time installer. Point clients to the installed EXE. Starting the EXE without arguments opens the desktop app. A successful version check identifies `1.5.12`. The last two commands read capabilities and local profiles without contacting a media provider.
 
 **Before authorizing an agent**, decide where files can go, whether the agent may use a particular local profile, and whether it may change settings. Start with one output folder and guest access. Review host requests to run commands separately. An agent permitted to run arbitrary local commands can also invoke the CLI directly under your Windows identity.
 
@@ -49,7 +73,7 @@ $reply.items | Select-Object index,status,selected_quality,file_path
 
 A request accepted into the queue can exit with process code 0 while JSON `exit_code` is still `null`. Check `next`, then inspect the final `exit_code`, `status`, `summary`, `warnings` and each item. For production, handle empty output or a client timeout before parsing. The Python example below bounds the wait. The short loop assumes valid JSON and the default profile.
 
-- For 2160p, `auto` tries 2160p, 1440p and 1080p. Use `--fallback exact` to require the requested tier or `--fallback lower` if smaller sizes are acceptable. Report the measured output size and streams when available.
+- For 2160p, `auto` and `lower` try 2160p, 1440p, 1080p, 720p, 480p and 360p. Use `--fallback exact` to require the requested tier. Report the measured output size and streams when available.
 - Use `--dry-run` to plan outputs without writing media. The extractor may still contact YouTube. Provide both `--url` arguments for a two-item batch. A v1 batch has at most 100 URLs. A playlist requires explicit `--scope playlist` and a bounded `--playlist-limit`. A video URL carrying a list hint stays a single request by default.
 - In one request, use either one language, an ordered language list, all audio, or concrete track IDs. The request selector replaces the corresponding profile selector. `--no-subtitles` clears a previous subtitle choice for this run.
 
@@ -274,7 +298,30 @@ $rev = (& $exe profiles show editor --json | ConvertFrom-Json).data.revision
 
 Use the returned revision in place of `c17`. The public status result shows local eligibility. Media access to a particular source is checked separately. For a strict task specify the account requirement on the **first** request. Forced guest and a required account are mutually exclusive. If a normal, named profile lacks a usable local grant, it can start as guest. Inspect `access_mode`. Once a linked job starts it cannot silently change to another account or guest.
 
-**Operator flow.** In Settings → Profiles → YouTube choose a custom profile, confirm the origin and request ID, and review the local request. Only the operator can select an existing compatible YouTube-only session in the local dialog and approve the link. Identity may be unverified. Only grant the necessary CLI or MCP channels, and review disconnect rights separately. Keep the original file protected. The chosen file remains on disk and sessions can expire. Never supply its contents, name or path, a password, or a verification code in chat, arguments, logs or client configuration.
+**Link your channel.** Public videos need no login or API setup. The built-in `default` profile always uses guest access. Select a personal profile and open **Settings → YouTube**.
+
+1. Choose **Continue with Google**. Sign-in always opens in Chrome. The installer includes the app registration. You do not need a developer account, JSON or session file to verify your channel. If you see **Google sign-in is limited to invited accounts.**, use an invited Google account.
+2. Select your account in Chrome and approve read-only YouTube access (`youtube.readonly`) for future checks. Chrome returns to a temporary address on your own PC (`127.0.0.1`). Wait for **Verified channel** in Settings. Use **Cancel** to stop sign-in. Once YouTube confirms a single channel, the app saves its ID, title and a refresh token tied to the OAuth client in this profile’s Windows DPAPI-protected vault. Access tokens stay in memory only.
+3. Choose **Check channel** to verify the same channel with YouTube at any time, including after restarting the app. If authorization expires or you linked the channel with an older version that saved only its identity, use **Reconnect** in a build with a configured client.
+4. **Unlink channel** deletes the local channel details and refresh token. You stay signed in to Chrome and Google retains the app permission.
+
+Channel verification alone allows a resolution check. Saving private originals requires separate consent. CLI and MCP each need permission.
+
+**Download access.** Linking a channel lets you see which channel you selected. Account downloads require a separate approved session. Under **Advanced**, choose **Set up download access → Choose session file (.txt)**. Select your own existing, authorized local YouTube-only session file in Netscape format. Protect the original file. The session can belong to a different account from the displayed channel. Review permissions before approving. Use **Disconnect** to revoke the saved session and its permissions.
+
+**Opening videos.** Choose **Save choices** or **Save** after changing the browser. **Advanced → Open video links in** controls **Watch on YouTube**. The initial **Automatic** setting uses the most recently active supported Chrome or Edge window when available. Otherwise it uses **Default browser**, which follows Windows settings. You can also select **Default browser**, **Chrome** or **Edge** directly.
+
+With several Chrome profiles, Automatic can target a regular profile only when Windows identifies it reliably. If the profile is unclear, choose the intended browser and check the account on YouTube. The app uses Windows window and profile metadata without monitoring window titles, browsing history or browser profile files. Opening a profile leaves its sign-in in the browser.
+
+**Watch on YouTube** appears in the main window for one valid supported YouTube video. It follows the saved browser choice, initially **Automatic**. Opening a page grants no download access.
+
+**Review access.** Check the profile, request source and ID before approval. Review CLI, MCP and disconnect permissions separately. Pending choices expire ten minutes after request creation. **Test connection** checks the saved session. Use **Reject** to decline a pending session request. Keep passwords, codes, session data and paths out of chat, commands and logs.
+
+The `default` profile always uses guest access. On Windows 11 build 22000 or newer, **Settings → Profiles → Enable Windows Hello** optionally protects opening a personal profile on the desktop. CLI and MCP grants remain independent.
+
+Adults with permission to save an age-restricted video may need to verify their age. If prompted, click **Verify age on Google** and choose the same account on [Google’s verification page](https://myaccount.google.com/age-verification). CLI and MCP return the link in `error.action` with `AUTH_REQUIRED`. An assistant must wait for you to finish verification. Retry with the approved profile and use **Renew** if necessary.
+
+Run `account approve --profile editor --request-id ID` in an interactive terminal to open the local prompt. Keep secrets out of client configuration.
 
 When the owner explicitly requests a new link, start with status, use its **account revision** and keep the request ID. For an existing link use `account renew`. The example assumes `editor` is currently unlinked.
 

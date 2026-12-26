@@ -3,6 +3,7 @@ from __future__ import annotations
 
 import tempfile
 import gc
+import sys
 import tkinter as tk
 import unittest
 from pathlib import Path
@@ -77,6 +78,150 @@ class DesktopWorkflow(unittest.TestCase):
             ui.btn_paste.invoke()
         self.assertEqual(ui.lbl_status_badge.cget("text"), "Clipboard empty")
         self.assertEqual(len(ui._get_urls()), 2)
+
+    def test_age_button_requires_a_click_and_uses_google_only(self):
+        from yt_downloader.contracts import AGE_CHECK_URL
+        from yt_downloader.media_probe import sanitized
+        ui = self.gui
+        error = sanitized(Exception("Sign in to confirm your age https://example.invalid/")).as_dict()
+        self.assertFalse(ui.btn_verify_age.winfo_manager())
+        with patch("yt_downloader.login_runtime._launch_browser", return_value=True) as browser, \
+                patch("yt_downloader.browser_ui.background", side_effect=lambda owner, task, done: done(task())):
+            ui.observe(dict(status="failed", error=error, items=[]))
+            browser.assert_not_called()
+            self.assertTrue(ui.btn_verify_age.winfo_manager())
+            self.assertTrue(ui.btn_access.winfo_manager())
+            ui.btn_verify_age.invoke()
+            browser.assert_called_once_with(AGE_CHECK_URL, "Automatic", ui.browser_windows)
+            self.assertIn("personal profile", ui.var_status_detail.get())
+            self.assertFalse(ui.use_account.get())
+            ui._clear_log()
+            self.assertFalse(ui.btn_verify_age.winfo_manager())
+            self.assertFalse(ui.btn_access.winfo_manager())
+
+    def test_offline_action_never_claims_an_mp4_and_clears_after_an_edit(self):
+        from yt_downloader.media_probe import sanitized
+        ui = self.gui
+        error = sanitized(Exception("Please verify your age.")).as_dict()
+        with patch("yt_downloader.youtube_offline.download", return_value={"offline": True}) as request:
+            ui.observe(dict(status="failed", error=error, items=[]))
+            self.assertTrue(ui.btn_offline.winfo_manager())
+            request.assert_not_called()
+            ui.btn_offline.invoke()
+            import time
+            deadline = time.monotonic() + 5
+            while ui.upload_check and time.monotonic() < deadline:
+                ui.update()
+                time.sleep(.01)
+            request.assert_called_once()
+            self.assertEqual(ui.lbl_status_badge.cget("text"), "Offline in YouTube")
+            self.assertIn("No separate MP4", ui.var_status_detail.get())
+            self.assertFalse(ui.results)
+            ui.observe(dict(status="failed", error=error, items=[]))
+            ui.txt_urls.insert("end", "\nhttps://youtu.be/abc_123-XYY")
+            ui.update()
+            self.assertFalse(ui.btn_offline.winfo_manager())
+
+    def test_public_age_denial_in_list_does_not_ask_to_reconnect_private_originals(self):
+        from yt_downloader.media_probe import sanitized
+        ui = self.gui
+        ui.private_originals = True
+        denied = sanitized(Exception("Please verify your age.")).as_dict()
+        ui.observe(dict(status="partial", error=dict(code="PARTIAL"), items=[
+            dict(index=0, status="failed", error=denied),
+            dict(index=1, status="partial", file_path="video.mp4", has_video=True,
+                 warnings=["Multiple audio candidates. Selected a_123456789."], error=dict(code="PARTIAL"),
+                 missing_outputs=[dict(kind="subtitle", language="en", reason="FORMAT_UNAVAILABLE")])]))
+        self.assertFalse(ui.btn_access.winfo_manager())
+        self.assertFalse(ui.btn_verify_age.winfo_manager())
+        self.assertEqual(ui.lbl_status_badge.cget("text"), "1 of 2 saved")
+        self.assertIn("Item 1", ui.var_status_detail.get())
+        log = ui.txt_log.get("1.0", "end")
+        self.assertIn("Age-restricted video", log)
+        self.assertIn("English subtitles unavailable", log)
+        self.assertNotIn("a_123456789", log)
+
+    def test_private_denial_offers_settings_without_age_verification(self):
+        from yt_downloader.media_probe import sanitized
+        ui = self.gui
+        error = sanitized(Exception("Private video.")).as_dict()
+        with patch.object(ui, "settings_window") as settings, patch("yt_downloader.browser_ui.launch") as launch:
+            ui.observe(dict(status="failed", error=error, items=[]))
+            self.assertTrue(ui.btn_access.winfo_manager())
+            self.assertFalse(ui.btn_verify_age.winfo_manager())
+            self.assertTrue(ui.btn_studio.winfo_manager())
+            settings.assert_not_called()
+            ui.btn_access.invoke()
+            settings.assert_called_once_with("YouTube")
+            launch.assert_not_called()
+            ui.btn_studio.invoke()
+            self.assertEqual(launch.call_args.args[1:3], ("studio:YE7VzlLtp-4", "Automatic"))
+            launch.call_args.args[3](True)
+            self.assertFalse(ui.use_account.get())
+            ui._clear_log()
+            self.assertFalse(ui.btn_studio.winfo_manager())
+
+    @unittest.skipUnless(sys.platform == "win32", "Chrome Studio is a Windows action")
+    def test_studio_offer_after_denial_requires_explicit_owner_choice(self):
+        from yt_downloader.media_probe import sanitized
+        ui = self.gui
+        ui.store.execute("create_profile", {"name": "owner", "revision": ui.revision})
+        self.assertTrue(ui.load_profile("owner"))
+        ui.update()
+        with patch.object(ui, "call") as call, patch.object(ui, "browser_download") as studio:
+            for reason in ("Please confirm your age", "Private video"):
+                with self.subTest(reason=reason):
+                    ui.btn_start.invoke()
+                    self.assertEqual(call.call_args.args[0], "download")
+                    call.call_args.args[-1](dict(status="failed", items=[
+                        dict(index=0, status="failed", error=sanitized(Exception(reason)).as_dict())]))
+                    ui.update()
+                    if reason == "Please confirm your age":
+                        self.assertFalse(ui.btn_save_own.winfo_manager())
+                        self.assertFalse(ui.btn_upload.winfo_manager())
+                        self.assertTrue(ui.btn_access.winfo_manager())
+                        self.assertNotIn("Studio", ui.var_status_detail.get())
+                        ui.save_own_video()
+                        studio.assert_not_called()
+                        continue
+                    self.assertEqual(ui.btn_start.cget("text"), "Retry")
+                    self.assertTrue(ui.btn_save_own.winfo_manager())
+                    self.assertFalse(ui.btn_upload.winfo_manager())
+                    self.assertIn("Studio MP4", ui.var_status_detail.get())
+                    self.assertFalse(ui.btn_preview.winfo_manager())
+                    studio.assert_not_called()
+                    ui.btn_save_own.invoke()
+                    studio.assert_called_once_with("https://www.youtube.com/watch?v=YE7VzlLtp-4")
+                    studio.reset_mock()
+            ui.txt_urls.insert("end", "\nhttps://youtu.be/second12345")
+            ui.update()
+            self.assertFalse(ui.btn_save_own.winfo_manager())
+            self.assertTrue(ui.btn_preview.winfo_manager())
+            ui.save_own_video()
+            studio.assert_not_called()
+
+    def test_no_studio_retry_for_previews_other_modes_or_the_guest_profile(self):
+        from yt_downloader.media_probe import sanitized
+        ui = self.gui
+        denial = dict(status="failed", items=[], error=sanitized(Exception("Confirm your age")).as_dict())
+        ui.update()
+        with patch.object(ui, "call") as call, patch.object(ui, "browser_download") as studio:
+            ui.btn_start.invoke()
+            call.call_args.args[-1](denial)
+            self.assertFalse(ui.btn_save_own.winfo_manager())
+            ui.store.execute("create_profile", {"name": "editor", "revision": ui.revision})
+            self.assertTrue(ui.load_profile("editor"))
+            ui.update()
+            call.reset_mock()
+            ui.btn_preview.invoke()
+            call.call_args.args[-1](denial)
+            self.assertFalse(ui.btn_save_own.winfo_manager())
+            ui.var_mode.set("audio")
+            call.reset_mock()
+            ui.btn_start.invoke()
+            call.call_args.args[-1](denial)
+            self.assertFalse(ui.btn_save_own.winfo_manager())
+            studio.assert_not_called()
 
     def test_filters_keep_nine_pinned_languages_in_each_window(self):
         peer = self.new_app()

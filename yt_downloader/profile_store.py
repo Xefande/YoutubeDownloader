@@ -171,14 +171,14 @@ def _initial():
 
 
 @contextmanager
-def locked(home):
+def locked(home, *, timeout=5):
     try:
         home.mkdir(parents=True, exist_ok=True)
         handle = (home / 'profiles.lock').open('a+b')
     except OSError:
         raise AppError('OUTPUT_ERROR') from None
     with handle:
-        deadline = time.monotonic() + 5
+        deadline = time.monotonic() + timeout
         while True:
             try:
                 if os.name == 'nt':
@@ -192,10 +192,37 @@ def locked(home):
                 if time.monotonic() >= deadline:
                     raise AppError('TIMEOUT') from None
                 time.sleep(.025)
+        _recover_deletion(home)
         yield
 
 
-def atomic(path, content):
+def _recover_deletion(home):
+    """Finish an interrupted two-file deletion under the shared writer lock."""
+    marker = home / 'profiles.delete-pending'
+    if not os.path.lexists(marker):
+        return
+    try:
+        if marker.is_symlink() or marker.stat().st_size != 36:
+            raise ValueError
+        instance = str(uuid.UUID(marker.read_text(encoding="ascii")))
+        if not (home / "profiles.json").is_file():
+            raise ValueError
+        data, _ = ProfileStore(home).read()
+        # A crash before publishing profiles.json leaves the original profile
+        # intact. Never remove its account or its desktop lock in that case.
+        if all(row["profile_instance_id"] != instance for row in data["profiles"].values()):
+            from .session_vault import SessionVault
+            vault = SessionVault(home)
+            records = vault.read()
+            if instance in records:
+                del records[instance]
+                vault.write(records)
+        marker.unlink()
+    except (OSError, ValueError):
+        raise AppError("OUTPUT_ERROR", "Could not finish a pending profile deletion.") from None
+
+
+def atomic(path, content, *, replace=None):
     with tempfile.NamedTemporaryFile(dir=path.parent, delete=False) as handle:
         temp = Path(handle.name)
         try:
@@ -209,7 +236,7 @@ def atomic(path, content):
             # opened the previous snapshot read-only. Keep the writer lock.
             for delay in (.01, .025, .05, .1, None):
                 try:
-                    os.replace(temp, path)
+                    (replace or os.replace)(temp, path)
                     break
                 except OSError as exc:
                     if delay is None or getattr(exc, 'winerror', None) not in (5, 32, 33):
@@ -268,6 +295,10 @@ class ProfileStore:
                 data, fresh = _initial()
             rev = hashlib.sha256(content).hexdigest() if content is not None else _digest(data)
             for name, profile in data['profiles'].items():
+                # Ignore the retired preview flag. Keep the revision and the on-disk
+                # file intact until the next ordinary profile save.
+                if isinstance(profile.get('adult_declared'), bool):
+                    del profile['adult_declared']
                 if 'profile_instance_id' not in profile:
                     bits = _digest([rev, name, 'guest draft'])[:32]
                     profile['profile_instance_id'] = DraftId(str(uuid.UUID(bits, version=4)))
@@ -290,7 +321,7 @@ class ProfileStore:
             options.setdefault('fallback', 'auto')
         return _normalize(options), record['profile_instance_id']
 
-    def _save(self, data):
+    def _save(self, data, *, deleting=False):
         for record in data['profiles'].values():
             if isinstance(record.get('profile_instance_id'), DraftId):
                 record['profile_instance_id'] = str(uuid.uuid4())
@@ -299,7 +330,8 @@ class ProfileStore:
         try:
             encoded = json.dumps(data, ensure_ascii=False, indent=2).encode('utf-8')
             if self.path.exists():
-                atomic(self.path.with_suffix('.json.bak'), self.path.read_bytes())
+                # Restoring a backup must not resurrect a deleted profile.
+                atomic(self.path.with_suffix('.json.bak'), encoded if deleting else self.path.read_bytes())
             atomic(self.path, encoded)
         except OSError:
             raise AppError('OUTPUT_ERROR') from None
@@ -317,7 +349,7 @@ class ProfileStore:
         cursor = f'{end}-{_digest([binding, str(end)])}' if end < len(items) else None
         return items[start:end], cursor
 
-    def execute(self, operation, args):
+    def execute(self, operation, args, *, confirmed_gui=None):
         validate_schema(TOOLS[operation]['inputSchema'], args)
         with locked(self.home) if 'revision' in args else nullcontext():
             gui = self.context.get('channel') == 'gui'
@@ -356,9 +388,34 @@ class ProfileStore:
             extra = record['extra_languages']
             if operation == 'delete_profile':
                 from .account_service import AccountService
-                AccountService(self.home).check_delete(name, record['profile_instance_id'])
+                if name == 'default' or (confirmed_gui is not None and not gui):
+                    raise AppError('INVALID_REQUEST')
+                service = AccountService(self.home)
+                pending = service.prepare_delete(name, record['profile_instance_id'], confirmed_gui)
+                previous = self.path.read_bytes()
+                marker = self.home / "profiles.delete-pending"
+                if pending is not None:
+                    try:
+                        atomic(marker, record["profile_instance_id"].encode("ascii"))
+                    except OSError:
+                        raise AppError("OUTPUT_ERROR") from None
                 del profiles[name]
-                return dict(name=name, revision=self._save(data), deleted=True)
+                revision = self._save(data, deleting=True)
+                if pending is not None:
+                    try:
+                        service.vault.write(pending)
+                    except (AppError, OSError):
+                        # The vault still holds the old record. Restore its
+                        # original profile and lock identity before releasing the lock.
+                        atomic(self.path, previous)
+                        atomic(self.path.with_suffix('.json.bak'), previous)
+                        raise
+                    try:
+                        marker.unlink()
+                    except OSError:
+                        # Idempotent cleanup runs on the next lock acquisition.
+                        pass
+                return dict(name=name, revision=revision, deleted=True)
             if operation == 'languages':
                 page, cursor = self._page(extra, operation, args, revision)
                 return dict(profile=name, revision=revision, built_in=BUILT_IN.copy(),

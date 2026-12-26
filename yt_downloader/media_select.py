@@ -11,7 +11,7 @@ from urllib.parse import parse_qs, urlsplit
 
 from .contracts import AppError
 
-LADDER = ("2160p", "1440p", "1080p", "720p", "480p")
+LADDER = ("2160p", "1440p", "1080p", "720p", "480p", "360p")
 TEXT = ("vtt", "srt", "ass", "ssa")
 AUDIO = {"mp4": {"aac", "alac", "mp3"}, "webm": {"opus", "vorbis"},
          "mkv": {"aac", "opus", "vorbis", "flac", "mp3", "ac3", "eac3", "alac", "dts", "pcm_s16le"}}
@@ -99,7 +99,7 @@ def quality(f):
     level = f"{min(f.get('width') or 0, f.get('height') or 0)}p"
     if level in LADDER:
         return level
-    label = re.match(r"^(2160|1440|1080|720|480)p(?:\d+)?\b", str(f.get("format_note")))
+    label = re.match(r"^(2160|1440|1080|720|480|360)p(?:\d+)?\b", str(f.get("format_note")))
     return label[1] + "p" if label else None
 
 
@@ -259,8 +259,6 @@ def choose_audio(pool, opts, plan):
             actual = matches[0]
             if lang not in ("default", actual.lang) and not (lang == "original" and actual.role == "original"):
                 plan.warnings.append(f"Requested {lang}, selected {actual.lang} ({actual.role}).")
-            if len(matches) > 1 and not actual.default:
-                plan.warnings.append(f"Multiple audio candidates. Selected {actual.ref}.")
             result.append(actual)
         else:
             plan.unavailable("audio", lang if lang not in ("default", "original") else None, strict)
@@ -325,10 +323,8 @@ def choose_video(pool, opts, plan, audio, subs):
             levels = ["best"]
         else:
             levels = LADDER[LADDER.index(plan.requested):]
-            if fallback == "exact" or (fallback == "auto" and plan.requested in LADDER[2:]):
+            if fallback == "exact":
                 levels = levels[:1]
-            elif fallback == "auto":
-                levels = levels[:-2]
     for level in levels:
         if level:
             plan.tried.append(level)
@@ -351,7 +347,7 @@ def choose_video(pool, opts, plan, audio, subs):
                 plan.reason = "CONSTRAINT_FILTERED"
                 continue
             area = f["width"] * f["height"] if level == "best" else 0
-            rank = (-area, f.get("acodec") != "none", -(f.get("fps") or 0),
+            rank = (-area, f.get("protocol") == "m3u8_native", f.get("acodec") != "none", -(f.get("fps") or 0),
                     -(f.get("vbr") or 0), f["format_id"])
             choices.append((rank, track, compatible))
         if choices:
@@ -364,7 +360,38 @@ def choose_video(pool, opts, plan, audio, subs):
             if subs and ext == "mp4":
                 plan.warnings.append("Embedded text converted to mov_text.")
             return Output("video", ext, [video, *audio, *subs])
-    raise AppError("FORMAT_UNAVAILABLE", "No compatible video. Check constraints or try MKV.")
+    if opts.get("fallback") == "exact" and plan.requested:
+        raise AppError("FORMAT_UNAVAILABLE", f"No compatible {plan.requested} video.",
+                       "Allow lower quality or select Best available.")
+    raise AppError("FORMAT_UNAVAILABLE", "No compatible video matched these settings.",
+                   "Try Best available quality and automatic codec and container selection.")
+
+
+def _reuse_combined_audio(plan, tracks, opts):
+    """Avoid downloading a second complete video for the same implicit sound track."""
+    if opts.get("all_audio") or opts.get("audio_track_ids") or opts.get("audio_languages"):
+        return
+    output = plan.outputs[-1]
+    video = output.tracks[0].fmt
+    if video.get("acodec") in (None, "none") or video.get("audio_streams"):
+        return
+    if len(output.tracks) < 2 or output.tracks[1].kind != "audio":
+        return
+    audio = output.tracks[1]
+    chosen = audio.fmt
+    if (chosen is video or chosen.get("vcodec") in (None, "none") or chosen.get("audio_streams")
+            or codec(video.get("acodec")) not in AUDIO[output.ext]
+            or codec(chosen.get("acodec")) != codec(video.get("acodec"))
+            or any(chosen.get(k) != video.get(k) for k in (
+                "audio_track_id", "audio_channels", "language_preference", "asr"))
+            or ("drc" in str(chosen.get("format_note")).lower()) != ("drc" in str(video.get("format_note")).lower())
+            or (chosen.get("abr") or 0) > (video.get("abr") or 0)):
+        return
+    for candidate in tracks:
+        if (candidate.kind == "audio" and candidate.fmt is video
+                and (candidate.lang, candidate.role, candidate.default) == (audio.lang, audio.role, audio.default)):
+            output.tracks[1] = candidate
+            return
 
 
 def make_plan(tracks, opts):
@@ -374,7 +401,11 @@ def make_plan(tracks, opts):
     if mode not in ("video_only", "subtitles"):
         audio = choose_audio([t for t in tracks if t.kind == "audio"], opts, plan)
         if not audio:
-            raise AppError("FORMAT_UNAVAILABLE", "No requested audio.")
+            if not any(t.kind == "audio" for t in tracks):
+                raise AppError("FORMAT_UNAVAILABLE", "No audio track is available.",
+                               "Check video access or select Video only for a silent video.")
+            raise AppError("FORMAT_UNAVAILABLE", "No audio matches the selected settings.",
+                           "Scan tracks and choose an available audio language or the default track.")
     subs = choose_subs([t for t in tracks if t.kind == "subtitle"], opts, plan)
     if mode == "subtitles" and not subs:
         raise AppError("FORMAT_UNAVAILABLE", "No requested subtitles.")
@@ -386,6 +417,7 @@ def make_plan(tracks, opts):
         plan.outputs.append(choose_video([t for t in tracks if t.kind == "video"], opts, plan,
                                          audio if mux else [], subs if layout != "files" else []))
         if mux:
+            _reuse_combined_audio(plan, tracks, opts)
             audio = []
     for track in audio:
         ext = ORIGINAL.get(codec(track.fmt["acodec"])) if mode in ("video", "audio_original") else mode

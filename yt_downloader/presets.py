@@ -27,6 +27,7 @@ QUALITY_PRESETS: dict[str, int | None] = {
     "1080p max": 1080,
     "720p max": 720,
     "480p max": 480,
+    "360p max": 360,
 }
 
 BITRATE_PRESETS_UI: dict[str, int | None] = {

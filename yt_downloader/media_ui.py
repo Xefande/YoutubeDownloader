@@ -6,7 +6,7 @@ from datetime import datetime
 from tkinter import messagebox, ttk
 
 from .automation_ui import describe, scroll_list, window
-from .contracts import TOOLS, validate_request
+from .contracts import TOOLS, needs_age_check, validate_request
 from .downloader import resolve_output_dir
 from .app_paths import APP_DIR
 from .presets import AUDIO_TRACK_LANGS_UI, QUALITY_PRESETS, BITRATE_PRESETS_UI, SUB_LANGS_UI, SUB_LANG_SHORT_LABELS
@@ -163,10 +163,8 @@ class Media:
         ladder = [h for h in QUALITY_PRESETS.values() if h and limit and h <= limit]
         if fallback == "exact":
             ladder = ladder[:1]
-        elif fallback == "auto" and limit and limit > 1080:
-            ladder = [h for h in ladder if h >= 1080]
         if len(ladder) > 1:
-            hint = "Try in order: " + " → ".join(f"{h}p" for h in ladder)
+            hint = " → ".join(f"{h}p" for h in ladder)
         elif ladder:
             hint = f"Only {ladder[0]}p" if fallback == "exact" else f"Up to {ladder[0]}p"
         else:
@@ -441,6 +439,8 @@ class Media:
         choose("Video" if mode in VIDEO else "Audio" if mode == MODE_AUDIO else "Subtitles")
 
     def preview(self):
+        if self._age_retry and not self.prepare_age_retry():
+            return
         try:
             op, args = self.request()
         except ValueError as exc:
@@ -538,7 +538,16 @@ class Media:
                     return
                 data = result.get("data") or {}
                 if result.get("error"):
-                    heading.configure(text=describe(result))
+                    heading.configure(text=describe(result), wraplength=700)
+                    if result["error"].get("code") == "AUTH_REQUIRED":
+                        def access_settings():
+                            top.destroy()
+                            self.settings_window("YouTube")
+                        ttk.Button(body, text="YouTube access", style="Primary.TButton",
+                                   command=access_settings).pack(before=box.master, anchor="w", pady=6)
+                    if needs_age_check(result["error"]):
+                        ttk.Button(body, text="Verify age on Google", style="Secondary.TButton",
+                                   command=self.open_age_check).pack(before=box.master, anchor="w", pady=6)
                     return
                 for item in data["tracks"]:
                     if len(urls) == 1:

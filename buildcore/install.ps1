@@ -88,8 +88,10 @@ function Set-ApplicationRegistration {
 
 if ($ConfirmRemoval) {
     if ($Mode -ne "Uninstall" -or $PSCommandPath -ne $maintenanceScript) { throw "Incorrect removal entry point." }
+}
+if ($ConfirmRemoval -or ($Mode -eq "Uninstall" -and -not $SkipShortcuts)) {
     Add-Type -AssemblyName System.Windows.Forms
-    $answer = [Windows.Forms.MessageBox]::Show("Remove YouTube Downloader? Your downloads, profiles and settings will stay on this computer. Linked profiles will require approval again.", "Uninstall YouTube Downloader", "YesNo", "Question", "Button2")
+    $answer = [Windows.Forms.MessageBox]::Show("Remove YouTube Downloader and delete all its local profiles, saved account connections and job history? Your downloaded files and online accounts will be kept.", "Uninstall YouTube Downloader", "YesNo", "Warning", "Button2")
     if ($answer -ne "Yes") { return }
 }
 
@@ -126,6 +128,32 @@ if ($Mode -eq "Install") {
     }
 }
 
+function Enter-ProfileLease {
+    $profileLock = Join-Path $target "profiles.lock"
+    if (Test-Path -LiteralPath $profileLock) {
+        $lockEntry = Get-Item -LiteralPath $profileLock -Force
+        if ($lockEntry.PSIsContainer -or ($lockEntry.Attributes -band [IO.FileAttributes]::ReparsePoint)) {
+            Stop-SetupConflict "profiles.lock"
+        }
+    }
+    $script:profileLease = [IO.File]::Open($profileLock, "OpenOrCreate", "ReadWrite", "None")
+}
+
+function Get-LegacyRemovalFiles {
+    if ($recognized -or $previousFiles -or "YTDownloader.exe" -in $replaced -or $configName -in $created) { return }
+    $files = @(Get-ProfileRemovalFiles)
+    if ("profiles.json" -notin $files) { return }
+    if ("vault\bindings.dat" -notin $files -and -not (Test-Path -LiteralPath (Join-Path $target "profiles.lock"))) { return }
+    try {
+        $profiles = Get-Content -LiteralPath (Join-Path $target "profiles.json") -Raw -Encoding UTF8 | ConvertFrom-Json
+        $config = Get-Content -LiteralPath (Join-Path $target $configName) -Raw -Encoding UTF8 | ConvertFrom-Json
+        if (($profiles.schema_version -is [int] -or $profiles.schema_version -is [long]) -and
+            $profiles.schema_version -eq 1 -and $profiles.profiles.default -is [PSCustomObject] -and
+            $config.out_dir -is [string] -and $config.quality_label -is [string]) { return $files }
+    } catch { }
+    throw "Cannot safely identify legacy profiles. Existing files preserved."
+}
+
 function Install-Payload {
     $override = Join-Path $target "_pydeps"
     $backupOverride = $false
@@ -146,6 +174,7 @@ function Install-Payload {
     $created = New-Object 'System.Collections.Generic.List[string]'
     $safeCleanup = $false
     $overrideBackup = $null
+    $retired = @{}
     $registrationStarted = $false
     try {
         $installNames = @($payloadNames)
@@ -177,9 +206,25 @@ function Install-Payload {
             $overrideBackup = Join-Path $target ("_pydeps.before-upgrade-" + [Guid]::NewGuid().ToString("N"))
             Move-Item -LiteralPath $override -Destination $overrideBackup
         }
-        # A repair keeps the installation identity. Uninstall revokes it without deleting user data.
+        # A repair keeps profiles and the installation identity.
         $identity = Join-Path $target $instanceName
         if (-not (Test-Path -LiteralPath $identity)) {
+            # 1.5.7 removed its payload and identity but kept private state.
+            $vault = Get-Item -LiteralPath (Join-Path $target "vault") -Force -ErrorAction SilentlyContinue
+            if ($vault -and (-not $vault.PSIsContainer -or ($vault.Attributes -band [IO.FileAttributes]::ReparsePoint))) {
+                Stop-SetupConflict "vault"
+            }
+            $legacyFiles = @(Get-LegacyRemovalFiles)
+            if ($legacyFiles.Count) {
+                Enter-ProfileLease
+                foreach ($name in (Get-LegacyRemovalFiles)) {
+                    $backup = Join-Path $transaction ([Guid]::NewGuid().ToString("N"))
+                    [IO.File]::Move((Join-Path $target $name), $backup)
+                    $retired[$name] = $backup
+                }
+            } elseif (Test-Path -LiteralPath (Join-Path $target "vault\bindings.dat")) {
+                throw "Cannot safely identify a previous uninstall. Existing account data preserved."
+            }
             $freshIdentity = Join-Path $transaction $instanceName
             [IO.File]::WriteAllText($freshIdentity, [Guid]::NewGuid().ToString("D"))
             [IO.File]::Move($freshIdentity, $identity)
@@ -191,6 +236,9 @@ function Install-Payload {
         }
         $safeCleanup = $true
     } catch {
+        foreach ($name in $retired.Keys) {
+            [IO.File]::Move($retired[$name], (Join-Path $target $name))
+        }
         if ($overrideBackup -and (Test-Path -LiteralPath $overrideBackup)) {
             Move-Item -LiteralPath $overrideBackup -Destination $override
         }
@@ -236,16 +284,60 @@ function Install-Payload {
         }
     }
     if ($overrideBackup) { Write-Host "Older or unrecognized Python tools preserved at $overrideBackup. The bundled yt-dlp is now active." }
-    Write-Host "Installed $appName in $target. Existing settings and downloads were preserved."
+    if ($retired.Count) {
+        Write-Host "Removed profile data left by an earlier uninstall. Downloads were kept."
+    }
+    Write-Host "Installed $appName in $target. Existing global settings and downloads were preserved."
+}
+
+function Get-ProfileRemovalFiles {
+    # Never follow links, recurse into arbitrary output folders or use a
+    # machine-wide path. Only the installed application's own home is in scope.
+    foreach ($entry in (Get-ChildItem -LiteralPath $target -Force)) {
+        $name = $entry.Name
+        if ($name -notin @("profiles.json", "profiles.json.bak", "profiles.delete-pending", "vault", "state")) { continue }
+        $folder = $name -in @("vault", "state")
+        if ($entry.PSIsContainer -ne $folder -or ($entry.Attributes -band [IO.FileAttributes]::ReparsePoint)) {
+            Stop-SetupConflict $name
+        }
+        if (-not $folder) {
+            $name
+            continue
+        }
+        foreach ($child in (Get-ChildItem -LiteralPath $entry.FullName -Force)) {
+            if ($name -eq "vault" -and $child.Name -match '^bindings(?:\.revoked-[a-f0-9]{32})?\.dat$') {
+                if ($child.PSIsContainer -or ($child.Attributes -band [IO.FileAttributes]::ReparsePoint)) {
+                    Stop-SetupConflict "vault\$($child.Name)"
+                }
+                "vault\$($child.Name)"
+            } elseif ($name -eq "state" -and $child.Name -match '^[a-f0-9]{20}$') {
+                if (-not $child.PSIsContainer -or ($child.Attributes -band [IO.FileAttributes]::ReparsePoint)) {
+                    Stop-SetupConflict "state\$($child.Name)"
+                }
+                foreach ($db in (Get-ChildItem -LiteralPath $child.FullName -Force)) {
+                    if ($db.Name -notmatch '^jobs\.sqlite3(?:-wal|-shm|-journal)?$') { continue }
+                    if ($db.PSIsContainer -or ($db.Attributes -band [IO.FileAttributes]::ReparsePoint)) {
+                        Stop-SetupConflict "state\$($child.Name)\$($db.Name)"
+                    }
+                    "state\$($child.Name)\$($db.Name)"
+                }
+            }
+        }
+    }
 }
 
 function Uninstall-Payload {
+    if (-not $recognized) {
+        Write-Host "No recognized installation found. Existing data preserved."
+        return
+    }
     $identity = Join-Path $target $instanceName
     # A worker can be running its final cleanup after releasing the tools lease.
     # Refuse a busy payload before invalidating its user-bound installation ID.
-    $removal = @($payloadNames) + @($ownFiles.Keys)
+    Enter-ProfileLease
+    $removal = @(Get-ProfileRemovalFiles) + @($payloadNames) + @($ownFiles.Keys)
     if (Test-Path -LiteralPath (Join-Path $target $receipt) -PathType Leaf) { $removal += $receipt }
-    foreach ($name in $removal) {
+    foreach ($name in ($removal + $instanceName)) {
         $path = Join-Path $target $name
         if (Test-Path -LiteralPath $path -PathType Leaf) {
             $probe = [IO.File]::Open($path, "Open", "ReadWrite", "None")
@@ -257,10 +349,10 @@ function Uninstall-Payload {
         $path = Join-Path $target $name
         if (Test-Path -LiteralPath $path -PathType Leaf) { Remove-Item -LiteralPath $path -Force }
     }
-    foreach ($folder in $folders) {
+    foreach ($folder in ($folders + "vault")) {
         $path = Join-Path $target $folder
         if ((Test-Path -LiteralPath $path -PathType Container) -and @(Get-ChildItem -LiteralPath $path -Force).Count -eq 0) {
-            Remove-Item -LiteralPath $path
+            [IO.Directory]::Delete($path, $false)
         }
     }
     if (Test-Path -LiteralPath $identity -PathType Leaf) {
@@ -284,12 +376,14 @@ function Uninstall-Payload {
             }
         }
     }
-    Write-Host "Removed $appName binaries. Settings, downloads and any updated Python tools remain in $target."
-    Write-Host "Remove that remaining folder manually only if you no longer need its contents."
+    $profileLease.Dispose()
+    Remove-Item -LiteralPath (Join-Path $target "profiles.lock") -Force
+    Write-Host "Removed $appName, local profiles, account connections and job history. Downloads were kept."
 }
 
 # FileShare.None coordinates with the app's shared download and exclusive update handles.
 $lease = $null
+$profileLease = $null
 try {
     if ($Mode -eq "Install") {
         [IO.Directory]::CreateDirectory($target) | Out-Null
@@ -363,5 +457,6 @@ try {
     }
     throw
 } finally {
+    if ($profileLease) { $profileLease.Dispose() }
     if ($lease) { $lease.Dispose() }
 }

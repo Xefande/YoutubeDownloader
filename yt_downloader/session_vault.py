@@ -40,32 +40,52 @@ def read_source(path):
             if not os.path.samestat(info, os.fstat(handle.fileno())):
                 raise ValueError
             raw = handle.read(LIMIT + 1)
-        if len(raw) > LIMIT or any(c not in range(32, 127) and c not in (9, 10, 13) for c in raw):
+        return validate_session(raw)
+    except (ValueError, OSError, TypeError):
+        raise AppError('INVALID_REQUEST', 'Select a compatible, local YouTube session.') from None
+
+
+def validate_session(raw):
+    """Same YouTube scope, size and expiry checks for both local sign-in methods."""
+    try:
+        if len(raw) > LIMIT:
+            raise ValueError
+        raw = raw.removeprefix(b'\xef\xbb\xbf')
+        if any(c not in range(32, 127) and c not in (9, 10, 13) for c in raw):
             raise ValueError
         lines = raw.decode('ascii').splitlines()
         if not lines or lines[0] not in ('# Netscape HTTP Cookie File', '# HTTP Cookie File'):
             raise ValueError
         seen = set()
         retained = [lines[0]]
-        deadlines = []
+        identity = []
+        companions = []
         for line in lines[1:]:
             if not line or line.startswith('#') and not line.startswith('#HttpOnly_'):
                 continue
             domain, include, scope, secure, expiry, key, value = line.removeprefix('#HttpOnly_').split('\t')
-            if (YOUTUBE_SCOPE_V1.get(domain) != include or scope != '/' or secure != 'TRUE'
-                    or not re.fullmatch('[0-9]{1,11}', expiry)
+            if (YOUTUBE_SCOPE_V1.get(domain) != include or scope != '/' or secure not in ('TRUE', 'FALSE')
+                    or not re.fullmatch('[0-9]{0,11}', expiry)
                     or not re.fullmatch('[A-Za-z0-9_.-]+', key)
                     or not re.fullmatch('[!-~]+', value) or ';' in value
                     or (domain, key) in seen):
                 raise ValueError
             seen.add((domain, key))
-            if int(expiry) and int(expiry) <= time.time():
+            expires = int(expiry or 0)
+            # Some exports also contain non-secure preferences. Never import these.
+            if secure != 'TRUE' or expires and expires <= time.time():
                 continue
-            deadlines.append(int(expiry))
+            if key == 'LOGIN_INFO':
+                identity.append(expires)
+            elif key in ('SAPISID', '__Secure-1PAPISID', '__Secure-3PAPISID'):
+                companions.append(expires)
             retained.append(line)
-        if not deadlines:
+        if len(retained) == 1:
             raise ValueError
-        return '\n'.join(retained) + '\n', max(deadlines) if all(deadlines) else 0
+        # Both groups are required by the YouTube extractor. Alternatives within
+        # a group may outlive one another. Zero means no known expiry.
+        deadline = min((max(group) for group in (identity, companions) if group and all(group)), default=0)
+        return '\n'.join(retained) + '\n', deadline
     except (ValueError, OSError, TypeError):
         raise AppError('INVALID_REQUEST', 'Select a compatible, local YouTube session.') from None
 
@@ -144,7 +164,7 @@ class SessionVault:
         except (OSError, ValueError, AttributeError, RecursionError):
             raise AppError('CONFIG_ERROR', 'Check the protected local store.') from None
 
-    def write(self, records):
+    def write(self, records, *, cancellation=None):
         try:
             _local(self.home)
             self.directory.mkdir(exist_ok=True)
@@ -155,6 +175,9 @@ class SessionVault:
             encrypted = _protect(json.dumps(records).encode(), self.binding)
             if not os.path.samestat(directory, _local(self.directory)):
                 raise ValueError
-            atomic(self.path, encrypted)
+            if cancellation is None:
+                atomic(self.path, encrypted)
+            else:
+                atomic(self.path, encrypted, replace=cancellation.replace)
         except (OSError, ValueError, AttributeError):
             raise AppError('OUTPUT_ERROR', 'Cannot save protected account state.') from None

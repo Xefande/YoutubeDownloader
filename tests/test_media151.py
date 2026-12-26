@@ -44,8 +44,12 @@ class Selection(unittest.TestCase):
     def test_quality(self):
         tracks = media_select.catalog(info(), SCOPE)
         opts = dict(quality="2160p", mode="video_only")
+        auto = media_select.make_plan(tracks, opts)
+        self.assertEqual(auto.tried, ["2160p", "1440p", "1080p", "720p"])
+        self.assertEqual(auto.selected, "720p")
         with self.assertRaises(AppError):
-            media_select.make_plan(tracks, opts)
+            media_select.make_plan(tracks, dict(opts, fallback="exact"))
+        self.assertEqual(media_select.make_plan(tracks, dict(opts, quality="1080p")).selected, "720p")
         plan = media_select.make_plan(tracks, dict(opts, fallback="lower"))
         self.assertEqual(plan.tried, ["2160p", "1440p", "1080p", "720p"])
         self.assertEqual(plan.selected, "720p")
@@ -215,16 +219,28 @@ class Integration(unittest.TestCase):
             req = cli.accounts.execute("account_connect", dict(profile="studio", account_revision=revision,
                                        idempotency_key="fixture"), cli.context)
             session = self.root / "synthetic.txt"
-            session.write_text("# Netscape HTTP Cookie File\n.youtube.com\tTRUE\t/\tTRUE\t0\tTEST\tsynthetic\n",
+            session.write_text("# Netscape HTTP Cookie File\n.youtube.com\tTRUE\t/\tTRUE\t0\tLOGIN_INFO\tsynthetic\n.youtube.com\tTRUE\t/\tTRUE\t0\tSAPISID\tsynthetic\n.youtube.com\tTRUE\t/\tTRUE\t0\tTEST\tsynthetic\n",
                                encoding="ascii")
-            gui.accounts.approve("studio", req["request_id"], session, cli=True)
+            gui.accounts.approve("studio", req["request_id"], session, cli=True, mcp=True)
             session.unlink()
-            reply = cli.execute("download", dict(url=URL, output=str(self.root / "output"),
-                                profile="studio", mode="video_only", quality="720p", wait_seconds=0))
-            self.assertEqual(reply["exit_code"], 0, reply.get("error"))
-            self.assertEqual(reply["access_mode"], "linked")
-            self.assertTrue(Path(reply["items"][0]["file_path"]).is_file())
-            self.assertEqual(self.calls, ["main"])
+            instance = gui.execution(dict(profile="studio"))["instance"]
+            mcp = Application(dict(channel="mcp", home=home, client_id="tester", roots=[str(self.root)],
+                                   account_profiles={"studio": instance}, toolset="standard"))
+            # Only the source and its response are synthetic. Exercise real FFmpeg, FFprobe
+            # and publication for each channel with an allowed age-restricted response.
+            ydl = MagicMock()
+            ydl.extract_info.return_value = dict(self.data, age_limit=18)
+            with patch.object(media_pipeline, "engine", return_value=contextlib.nullcontext(ydl)), \
+                    patch.object(media_pipeline, "metadata", media_probe.metadata):
+                for channel in (cli, gui, mcp):
+                    dest = self.root / channel.context["channel"]
+                    reply = channel.execute("download", dict(url=URL, output=str(dest), profile="studio",
+                                            require_account=True, mode="video_only", quality="720p", wait_seconds=0))
+                    self.assertEqual(reply["exit_code"], 0, reply.get("error"))
+                    self.assertEqual(reply["access_mode"], "linked")
+                    self.assertTrue(Path(reply["items"][0]["file_path"]).is_file())
+                    self.assertEqual(reply["items"][0]["resolution"], "1280x720")
+            self.assertEqual(self.calls, ["main"] * 3)
 
     def test_tracks(self):
         request = dict(all_audio=True, subtitles=["hu"], subtitle_source="both", subtitle_layout="both")
@@ -453,10 +469,12 @@ class Integration(unittest.TestCase):
 class EngineIsolation(unittest.TestCase):
     def test_approved_session(self):
         import io
-        session = io.StringIO("# Netscape HTTP Cookie File\n.youtube.com\tTRUE\t/\tTRUE\t0\tYT_151_TEST\tfixture\n")
+        session = io.StringIO("# Netscape HTTP Cookie File\n"
+                              ".youtube.com\tTRUE\t/\tTRUE\t0\tLOGIN_INFO\tsynthetic\n"
+                              ".youtube.com\tTRUE\t/\tTRUE\t0\tSAPISID\tsynthetic\n")
         for selected in (session, None):
             with media_probe.engine({}, selected, check, lambda event: None) as ydl:
-                self.assertEqual(len(ydl.cookiejar), int(selected is not None))
+                self.assertEqual(len(ydl.cookiejar), 2 if selected is not None else 0)
                 self.assertFalse(ydl.params["cachedir"])
                 self.assertFalse(ydl.params["remote_components"])
                 if selected:

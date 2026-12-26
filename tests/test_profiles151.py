@@ -25,6 +25,30 @@ class Profiles151(unittest.TestCase):
         rev = self.store.execute('profiles', {})['revision']
         return self.store.execute(op, dict(revision=rev, **args))
 
+    def test_retired_age_flag_is_ignored_and_removed_only_on_save(self):
+        self.write('create_profile', name='personal')
+        self.write('save_profile', name='personal', settings={'quality': '720p'})
+        original, _ = self.store.read()
+        for value in (True, False):
+            with self.subTest(value=value):
+                data = json.loads(json.dumps(original))
+                data['profiles']['personal']['adult_declared'] = value
+                content = json.dumps(data).encode('utf-8')
+                self.store.path.write_bytes(content)
+                loaded, revision = self.store.read()
+                self.assertEqual(loaded, original)
+                opts, instance = self.store.resolve({'profile': 'personal'})
+                self.assertNotIn('adult_declared', opts)
+                self.assertEqual(opts['quality'], '720p')
+                self.assertEqual(instance, original['profiles']['personal']['profile_instance_id'])
+                self.assertEqual(self.store.path.read_bytes(), content)
+                self.store.execute('create_profile', dict(name='copy', copy_from='personal', revision=revision))
+                saved = json.loads(self.store.path.read_bytes())
+                self.assertEqual(saved['profiles']['personal'], original['profiles']['personal'])
+                self.assertNotIn('adult_declared', saved['profiles']['copy'])
+                with self.assertRaises(AppError):
+                    self.write('save_profile', name='personal', settings={'adult_declared': value})
+
     def test_virtual_migration_and_memory(self):
         self.old.write_text(json.dumps(dict(subs=False, subs_langs=['CZ', 'pt-br', 'hu'],
                                             out_dir='dl', retries=0, max_video_bitrate_kbps=5000)))

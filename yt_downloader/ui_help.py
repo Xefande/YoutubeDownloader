@@ -83,6 +83,16 @@ def install_tips(ui):
         (ui.txt_urls, "One link per line. Paste a list with Ctrl+V.  Ctrl+L focuses this box."),
         (ui.btn_paste, "Add links from the clipboard without replacing the existing list.  Ctrl+Shift+V"),
         (ui.btn_clear_urls, "Remove all links from this list. Saved files stay on disk."),
+        (ui.btn_watch, "Open this video on YouTube in the selected browser."),
+        (ui.btn_offline, "Ask YouTube to save this video for offline viewing in Chrome, if available. "
+                         "Requires an eligible account. No separate MP4 is created."),
+        (ui.btn_upload, "Download one video you uploaded using Chrome and YouTube Studio. "
+                        "Studio chooses the MP4 quality. Extra track and format settings do not apply. "
+                        "Keep Studio in front until the download starts."),
+        (ui.btn_save_own, "Use the uploader’s YouTube Studio in Chrome. Studio sets the MP4 quality and tracks. "
+                          "Keep the tab active until downloading starts."),
+        (ui.btn_viewer, "Turn on Use YouTube account for this profile and retry the listed links. "
+                        "YouTube must allow access. Your selected format and tracks still apply."),
         (ui.btn_tab_options, "Set a date filter, run checks only, or open advanced media settings."),
         (ui.btn_tab_setup, "Return to format, quality and language choices. Your options stay active."),
         (ui.cmb_quality, "Highest resolution to try. The line below shows the order used if it is unavailable."),
@@ -97,7 +107,10 @@ def install_tips(ui):
         (ui.ent_out, ui.output_hint),
         (ui.btn_output, lambda: "Open the download folder.\n" + ui.output_hint()),
         (ui.btn_preview, "Check the selected quality, tracks and expected files on YouTube. See the plan below. No media is saved."),
-        (ui.btn_start, lambda: "Check without saving media.  Ctrl+Enter" if ui.var_dry.get()
+        (ui.btn_start, lambda: "Retry only with this profile’s approved download access.  Ctrl+Enter"
+         if ui._age_retry and not ui.var_dry.get()
+         else "Retry the ordinary download with the selected settings.  Ctrl+Enter" if ui.studio_choice()
+         else "Check without saving media.  Ctrl+Enter" if ui.var_dry.get()
          else "Download the listed links with the settings shown.  Ctrl+Enter"),
         (ui.btn_cancel, "Stop this job. Files already saved will be kept.  Esc"),
         (ui.btn_jobs, "View recent jobs, verify a result or show a file in its folder.  Ctrl+J"),

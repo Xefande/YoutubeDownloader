@@ -113,7 +113,7 @@ class ProfileAudit(unittest.TestCase):
             self.assertEqual(self.connect(initial["account_revision"]), request)
             write.assert_not_called()
             fixture = self.home / "synthetic.txt"
-            fixture.write_text("# Netscape HTTP Cookie File\n.youtube.com\tTRUE\t/\tTRUE\t0\tTEST_ONLY\tfake\n", "ascii")
+            fixture.write_text("# Netscape HTTP Cookie File\n.youtube.com\tTRUE\t/\tTRUE\t0\tLOGIN_INFO\tsynthetic\n.youtube.com\tTRUE\t/\tTRUE\t0\tSAPISID\tsynthetic\n.youtube.com\tTRUE\t/\tTRUE\t0\tTEST_ONLY\tfake\n", "ascii")
             linked = self.service.approve("studio", request_id, fixture, cli=True)
             self.assertEqual(write.call_count, 1)
             self.assertEqual(vault.read()[instance]["revision"], linked["account_revision"])

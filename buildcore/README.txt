@@ -1,7 +1,9 @@
-YouTube Downloader 1.5.2 - Windows x64
+YouTube Downloader 1.5.12 - Windows x64
 =====================================
+Google Cloud controls sign-in eligibility. Testing requires an invitation.
+Update in place to keep profiles. Uninstalling deletes them.
 Window title: Xefande's Vod Downloader
-Displayed version: 1.5.2. Numeric Windows file/product version: 1.5.2.0.
+Displayed version: 1.5.12. Numeric Windows file/product version: 1.5.12.0.
 
 Install or upgrade
 For normal installation, open YouTube-Downloader-Setup.exe and select Install
@@ -29,6 +31,10 @@ Use Update tools when site compatibility or missing formats require an update.
 It verifies publisher checksums before replacing third-party components.
 Finish active downloads before updating or uninstalling this installation.
 
+With 2160p automatic fallback the app tries 2160p, 1440p, 1080p, 720p and
+480p in order. Video saved with a missing English subtitle notice means
+the video is ready and the optional captions were unavailable.
+
 Profiles and automation
 See docs/AGENT_INTEGRATION.md or docs/AGENT_INTEGRATION_HU.md and the
 examples/agent-stdio.json template beside the installed program.
@@ -36,7 +42,36 @@ Use Settings > Profiles to save media preferences and languages. The default
 profile is always a guest. Add --guest to use a named profile without its link.
 Profiles are stored in profiles.json beside the installed executable. The first
 save migrates the former settings. Keep the original file as a backup.
-For optional account access, confirm each request in the local YouTube panel.
+Public videos work as a guest. To verify a channel, select a personal
+profile, open Settings > YouTube and choose Continue with Google. Select
+your account in Chrome. Testing requires an invited Google account.
+Chrome returns to a temporary address on your PC (127.0.0.1).
+Wait for Verified channel in Settings. No JSON or session file is required.
+Windows protects the saved read-only grant. Check channel verifies it again.
+Unlink channel removes this local grant. You stay signed in to Chrome.
+
+Under Advanced, Open video links in controls Watch on YouTube. Use Save
+choices or Save. Google sign-in always opens in Chrome. Automatic selects
+a recently active supported Chrome or Edge window when possible, then
+falls back to your Windows default browser.
+
+Channel verification does not grant download access. Advanced offers a
+separate optional import for users who already have an authorized local
+YouTube-only Netscape session file. Choose Set up download access, then
+Choose session file (.txt). Review the requested access before approval.
+
+Watch on YouTube appears in the main window for one valid supported YouTube
+video. It follows the saved browser choice, initially Automatic. Opening a page
+grants no download access.
+
+Review access. Check the profile, request source and ID before approval.
+Review CLI, MCP and disconnect permissions separately. Pending choices expire
+ten minutes after request creation.
+Use Test connection to check the saved session.
+Cancel, X or Esc returns immediately and prevents a background grant.
+Windows Hello optionally protects desktop profile entry on Windows 11 build
+22000 or newer. CLI and MCP grants remain independent. Only adults with age
+verified by YouTube and permission to save the video may use restricted media.
 Protect the original session file. Keep its name and contents out of chats
 and command lines. Grant CLI and MCP access separately. Disconnect in the app.
 A copied profile starts as a guest. Repair keeps the installation identity.
@@ -53,9 +88,9 @@ See README.md and RELEASE_NOTES_HU.md for details and release evidence limits.
 Uninstall
 Close the app. In Windows Settings, select Apps > Installed apps >
 YouTube Downloader > Uninstall. The developer package also has Uninstall.cmd.
-Application binaries and shortcuts are
-removed. Settings, downloads and updated Python tools are preserved. Delete the
-remaining installation folder manually only if you no longer need its contents.
+Removal deletes the app, shortcuts, local profiles, account connections and job
+history. Your downloads, legacy global settings and updated tools are kept.
+To keep profiles, update or repair in place without uninstalling first.
 
 Package verification
 release.json records the source commit, build dependencies, tool versions,

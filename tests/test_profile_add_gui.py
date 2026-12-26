@@ -201,16 +201,67 @@ class AddProfileTests(unittest.TestCase):
         app.load_profile("ref_1")
         settings = app.settings_window()
         self.button(settings, "Delete profile").invoke()
-        title, error, delete, _ = self.fields(app.grab_current(), "Delete profile")
-        title.insert(0, "ref_1")
-        delete.invoke()
-        self.assertIn("exactly", error.cget("text"))
+        prompt = app.grab_current()
+        self.assertFalse(any(isinstance(w, ttk.Entry) for w in self.children(prompt)))
+        self.assertTrue(any("Saját" in w.cget("text") for w in self.children(prompt) if isinstance(w, ttk.Label)))
+        self.button(prompt, "Cancel").invoke()
         self.assertEqual(app.profile, "ref_1")
-        title.delete(0, "end")
-        title.insert(0, "Saját")
-        delete.invoke()
+        self.button(settings, "Delete profile").invoke()
+        self.button(app.grab_current(), "Delete profile").invoke()
         self.assertEqual(app.profile_ids, ["default"])
+        self.assertNotIn(b"ref_1", app.store.path.with_suffix(".json.bak").read_bytes())
         self.assertIsNone(app._delete_profile_dialog(app.grab_current()))
+
+    def test_confirm_delete_clears_pending_grant_and_recovers_on_failed_write(self):
+        app = self.app
+        app.store.execute("create_profile", {"name": "desk", "revision": app.revision})
+        app.load_profile("desk")
+        instance = app._profile_instance
+        accounts = app.service.accounts
+        status = accounts.execute("account_status", {"profile": "desk"}, {"channel": "gui"})
+        accounts.execute("account_connect", {"profile": "desk", "idempotency_key": "test-delete",
+                         "account_revision": status["account_revision"]}, {"channel": "gui"})
+        prompt = app._delete_profile_dialog(None)
+        delete = self.button(prompt, "Delete profile")
+        with patch.object(type(accounts.vault), "write", side_effect=OSError("test")):
+            delete.invoke()
+        self.assertIn(instance, accounts.vault.read())
+        self.assertIn("desk", app.store.read()[0]["profiles"])
+        delete.invoke()
+        self.assertNotIn(instance, accounts.vault.read())
+        self.assertEqual(app.profile_ids, ["default"])
+
+    def test_changed_lock_invalidates_delete_confirmation(self):
+        app = self.app
+        app.store.execute("create_profile", {"name": "desk", "revision": app.revision})
+        app.load_profile("desk")
+        prompt = app._delete_profile_dialog(None)
+        app.service.accounts.set_desktop_lock("desk", app._profile_instance, None)
+        self.button(prompt, "Delete profile").invoke()
+        self.assertIn("desk", app.store.read()[0]["profiles"])
+        self.assertTrue(prompt.winfo_exists())
+
+    def test_interrupted_delete_recovery_respects_the_published_profile(self):
+        from yt_downloader.profile_store import locked
+        app = self.app
+        store, accounts = app.store, app.service.accounts
+        store.execute("create_profile", {"name": "desk", "revision": app.revision})
+        app.load_profile("desk")
+        instance = app._profile_instance
+        accounts.execute("account_status", {"profile": "desk"}, {"channel": "gui"})
+        marker = store.home / "profiles.delete-pending"
+        marker.write_text(instance, encoding="ascii")
+        with locked(store.home):
+            self.assertIn(instance, accounts.vault.read())
+        self.assertFalse(marker.exists())
+        with patch.object(type(accounts.vault), "write", side_effect=SystemExit), self.assertRaises(SystemExit):
+            store.execute("delete_profile", {"name": "desk", "revision": app.revision},
+                          confirmed_gui=(instance, None))
+        self.assertTrue(marker.exists())
+        self.assertNotIn("desk", store.read()[0]["profiles"])
+        with locked(store.home):
+            self.assertNotIn(instance, accounts.vault.read())
+        self.assertFalse(marker.exists())
 
     def test_write_failure_or_busy_during_submit_preserves_draft(self):
         app = self.app

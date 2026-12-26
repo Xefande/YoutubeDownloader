@@ -762,7 +762,8 @@
                       "1440p",
                       "1080p",
                       "720p",
-                      "480p"
+                      "480p",
+                      "360p"
                     ]
                   },
                   "fallback": {
@@ -2096,7 +2097,8 @@
                       "1440p",
                       "1080p",
                       "720p",
-                      "480p"
+                      "480p",
+                      "360p"
                     ]
                   },
                   "fallback": {
@@ -4075,7 +4077,8 @@
                       "1440p",
                       "1080p",
                       "720p",
-                      "480p"
+                      "480p",
+                      "360p"
                     ]
                   },
                   "fallback": {
@@ -4782,7 +4785,8 @@
                       "1440p",
                       "1080p",
                       "720p",
-                      "480p"
+                      "480p",
+                      "360p"
                     ]
                   },
                   "fallback": {
@@ -5489,7 +5493,8 @@
                       "1440p",
                       "1080p",
                       "720p",
-                      "480p"
+                      "480p",
+                      "360p"
                     ]
                   },
                   "fallback": {
@@ -6627,6 +6632,10 @@
     "localAccount": {
       "type": "object",
       "properties": {
+        "private_originals": {
+          "enum": ["enable_export", "review_access", "renew", "allow_client", "ready"],
+          "description": "Present for a linked Google channel. Only ready permits this client to request the user's own private originals. Other values require action in Settings → YouTube."
+        },
         "profile": {
           "type": "string",
           "minLength": 1,

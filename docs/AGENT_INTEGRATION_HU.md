@@ -1,4 +1,28 @@
-# YouTube Downloader 1.5.2 – AI-ügynökök és külső programok csatlakoztatása
+# YouTube Downloader 1.5.12 – AI-ügynökök és külső programok csatlakoztatása
+
+### Saját privát videó mentése az eredeti fájlból
+
+A profilhoz tartozó állapotot a `YTDownloader.exe account status --profile editor --json` paranccsal vagy a `ytd_account_status` eszközzel kérdezd le. A `data.private_originals` mezőben az `enable_export` azt jelenti, hogy a csatorna kapcsolódott, de az exportot még jóvá kell hagyni. Az `allow_client` a kliens engedélyezését kéri. A `renew` és a `review_access` esetén nyisd meg a profil beállításait. A saját eredeti videó letöltését a `ready` állapot jelzi. A Google jóváhagyását a tulajdonos végzi.
+
+A Windows-alkalmazás önállóan működik. A használatához nincs szükség Codexre, AI-asszisztensre vagy AI-előfizetésre.
+
+1. Válaszd a feltöltő csatornához kapcsolt személyes profilt, és illeszd be egy saját privát videód linkjét. A **Check download** csak a csatorna engedélyét használja. Megmutatja az eredeti felbontást, ha az adat elérhető. Ekkor még nem indul export.
+2. Válassz **Video + audio** vagy **Video only** módot, MP4 vagy MKV formátumot, felbontási korlátot és célmappát. Kattints a **Download video** gombra. Ha megjelenik az **Enable private originals** kérés, a Chrome-ban ugyanazzal a Google-fiókkal hagyd jóvá a külön Google Data Portability engedélyt, amellyel a csatornát kapcsoltad. A letöltés jóváhagyás után automatikusan folytatódik.
+3. Az engedélyt előre is megadhatod a **Settings → YouTube** lapon. Jóváhagyás előtt nézd meg, milyen időtartamot kínál a Google. Lejárat után itt újíthatod meg a kapcsolatot. Ha a Google meghíváshoz köti a belépést, meghívott fiókot válassz. A CLI és az MCP használatát külön-külön engedélyezd a beállításokban.
+
+**Vegyes lista.** Összekapcsolt csatornával nyilvános videókat és saját privát feltöltéseket együtt is megadhatsz. A program indítás előtt ellenőrzi, mely privát videók tartoznak a csatornához. Ha szükséges, egyszer kér engedélyt a privát eredetikhez, majd automatikusan elindítja a megadott listát. Érvényes engedéllyel egyetlen linknél és vegyes listánál is újabb bejelentkezés nélkül menti a Google által elérhetővé tett, azonosított eredetit. Más csatorna privát videójának hibája mellett a többi letöltés folytatódhat. Az engedély nem ad nézői hozzáférést korhatáros nyilvános videókhoz.
+
+A megfelelő engedélyekkel a CLI `download` parancsában ismételd meg a `--url` kapcsolót, MCP-n pedig a `ytd_download_batch` műveletnek add át az `urls` listát.
+
+A Google a szerverén **az összes privát feltöltésedből** készíthet archívumot. Ez időbe telhet. Az alkalmazás beolvassa a fájljegyzéket, és csak a linkhez tartozó videófájlt tölti le. Ha a fájlt nem lehet egyértelműen azonosítani vagy külön lekérni, az átvitel leáll. A mentés eredményét a feladat állapotánál ellenőrizd.
+
+A program a megadott felső határon belül elérhető legnagyobb felbontást menti. Csak a korlát felett csökkenti a felbontást, kisebb képet sosem nagyít fel. Ha a forrásnál nagyobb pontos felbontást kérsz, a program hibát jelez. A **Video + audio** megőrzi az eredeti hangot, ha van. Az igazoltan néma videót figyelmeztetéssel, hang nélkül menti. Ha kötelezően kértél egy hiányzó hangsávot, a mentés leáll. Hiányzó opcionális feliratnál a videó részleges eredményként menthető.
+
+Kapcsolt csatornánál a **Download my upload** gomb rejtve marad. A kézi Studio-mentést olyan személyes Windows-profilban érheted el, amelyhez nincs csatorna kapcsolva.
+
+A CLI-ben a szokásos `download` művelethez add meg a `--url URL --profile editor --require-account --output DIRECTORY` kapcsolókat. MCP-ben a `ytd_download` kérésben az `url`, az `output`, a `profile: "editor"` és a `require_account: true` mezőket használd. A példában szereplő profilt, linket és abszolút célmappát cseréld a jóváhagyott értékekre. Hagyd meg az alapértelmezett videó és hang módot. A feladat azonosítójával kövesd az állapotot. Hozzáférési hibánál várd meg, amíg a felhasználó engedélyezi vagy megújítja a kapcsolatot az alkalmazásban.
+
+A kézi Studio-másolatot a Windows-alkalmazásban kérheted. Válassz csatorna nélküli személyes profilt, illessz be egy linket, és kattints a mellette lévő **Download my upload** gombra. A CLI és az MCP nem vezérli a YouTube Studiót.
 
 [English guide](AGENT_INTEGRATION.md) · [Kliensminta](../examples/agent-stdio.json) · [Műveletek](#operations) · [Hibák](#errors)
 
@@ -25,7 +49,7 @@ New-Item -ItemType Directory -Force -Path $out | Out-Null
 ```
 
 
-A telepített program alapértelmezett helye `%LOCALAPPDATA%\YTDownloader\YTDownloader.exe`. Az ügynök indítóparancsához az itt kapott teljes EXE-út kell. Kapcsolók nélkül a grafikus ablak indul. A verziókérésnél az `1.5.2` értéket keresd. A másik két kérés helyben olvassa ki a képességeket és a profilokat.
+A telepített program alapértelmezett helye `%LOCALAPPDATA%\YTDownloader\YTDownloader.exe`. Az ügynök indítóparancsához az itt kapott teljes EXE-út kell. Kapcsolók nélkül a grafikus ablak indul. A verziókérésnél az `1.5.12` értéket keresd. A másik két kérés helyben olvassa ki a képességeket és a profilokat.
 
 Az első kapcsolódáshoz elég egy jóváhagyott mappa és az öt alapművelet. A gazdagépben külön ellenőrizd, milyen parancsokat indíthat az ügynök. Aki tetszőleges helyi programot futtathat, a CLI-t is közvetlenül eléri a Windows-felhasználó jogaival.
 
@@ -49,7 +73,7 @@ $reply.items | Select-Object index,status,selected_quality,file_path
 
 A sorba állítás után a folyamat kilépési kódja már 0 lehet, miközben a JSON `exit_code` mezője még `null`. Addig kövesd a `next` mezőt, amíg a munka lezárul. Ezután ellenőrizd a tételeket és az elkészült fájlokat. A rövid PowerShell-minta érvényes JSON-választ és az alapértelmezett vendégprofilt feltételezi.
 
-2160p kérésnél az automatikus választás 2160p, 1440p és 1080p felbontást próbál. A `--fallback exact` egyetlen fokozatot enged. A `--fallback lower` kisebb felbontást is elfogad. A `--dry-run` megmutatja a tervet. A forrás felderítéséhez így is szükség lehet hálózatra. Köteghez ismételd meg a `--url` kapcsolót. Legfeljebb 100 cím adható át. Lejátszási listához külön `--scope playlist` és korlátozott `--playlist-limit` tartozik.
+2160p kérésnél az automatikus választás 2160p, 1440p, 1080p, 720p, 480p és 360p felbontást próbál. A `--fallback exact` egyetlen fokozatot enged. A `--fallback lower` kisebb felbontást is elfogad. A `--dry-run` megmutatja a tervet. A forrás felderítéséhez így is szükség lehet hálózatra. Köteghez ismételd meg a `--url` kapcsolót. Legfeljebb 100 cím adható át. Lejátszási listához külön `--scope playlist` és korlátozott `--playlist-limit` tartozik.
 
 ### Ha hiányzik a kért nyelv
 
@@ -284,7 +308,30 @@ $request = (& $exe account connect --profile editor --account-revision $status.a
 ```
 
 
-A tulajdonos a **Settings → Profiles → YouTube** lapon ellenőrzi a kérelem forrását, a profilnevet és az azonosítót. Kézzel nyitott terminálból az `account approve --profile editor --request-id ID` ugyanezt az ablakot hozza elő. A felhasználó helyben választhat ki egy már meglévő, megfelelő formátumú és kizárólag YouTube-adatokat tartalmazó saját munkamenetfájlt. Az eredeti fájl a gépen marad. Azonosítás és engedélyezés előtt az ember ellenőrizze a választást. A CLI, az MCP és a gépi leválasztás külön engedélyt kap. Jelszó, belépési kód, fájlnév, útvonal és munkamenetadat ne kerüljön a beszélgetésbe, indítási argumentumokba, naplóba vagy kliensbeállításokba.
+**A csatorna kapcsolása.** Nyilvános videókhoz nem kell bejelentkezés vagy API-beállítás. A beépített `default` profil mindig vendégként működik. Válassz saját profilt, majd nyisd meg a **Settings → YouTube** lapot.
+
+1. Kattints a **Continue with Google** gombra. A bejelentkezés mindig a Chrome-ban indul. A telepítő tartalmazza az alkalmazás regisztrációját. A csatorna kapcsolásához nincs szükség fejlesztői fiókra, JSON-ra vagy munkamenetfájlra. A **Google sign-in is limited to invited accounts.** üzenet esetén meghívott Google-fiókot válassz.
+2. Válaszd ki a fiókodat a Chrome-ban, majd hagyd jóvá a Google oldalán az olvasási jogosultságot (`youtube.readonly`) a későbbi ellenőrzésekhez. A Chrome a saját gépeden nyitott ideiglenes címre (`127.0.0.1`) tér vissza. Várd meg a **Verified channel** jelzést a beállítások között. A **Cancel** gombbal megszakíthatod a bejelentkezést. Ha a YouTube pontosan egy csatornát igazol vissza, a program a profil Windows DPAPI-val védett tárolójába menti a csatorna azonosítóját, nevét és az OAuth-klienshez kötött frissítési tokent. A hozzáférési tokent csak a memóriában kezeli.
+3. A **Check channel** gombbal bármikor ellenőrizheted a YouTube-on ugyanazt a csatornát, a program újraindítása után is. Ha az engedély lejárt, vagy egy régebbi verzió csak a csatorna adatait mentette, a **Reconnect** gombbal kapcsolódhatsz újra. Ehhez beállított Google-kliens szükséges.
+4. Az **Unlink channel** törli a csatorna helyi adatait és a frissítési tokent. A Chrome-ban bejelentkezve maradsz, és a Google oldalán megmarad az alkalmazásnak adott engedély.
+
+A csatorna kapcsolása önmagában nem ad letöltési hozzáférést, sem CLI- vagy MCP-engedélyt.
+
+**Letöltési hozzáférés.** A csatorna kapcsolásával ellenőrizheted, melyik csatornát választottad. A hagyományos letöltőmotor fiókkal végzett letöltéseihez külön jóváhagyott munkamenet kell. Az **Advanced** alatt kattints a **Set up download access → Choose session file (.txt)** gombra. Válaszd ki a saját, már meglévő, engedéllyel használható helyi Netscape formátumú munkamenetfájlodat, amely csak YouTube-adatokat tartalmaz. Védd az eredeti fájlt. A munkamenet a megjelenített csatornáétól eltérő fiókhoz is tartozhat. Jóváhagyás előtt ellenőrizd az engedélyeket. A **Disconnect** gombbal visszavonhatod a mentett munkamenetet és az engedélyeit.
+
+**A videó megnyitása.** Az **Advanced → Open video links in** beállítás a **Watch on YouTube** gombra vonatkozik. Az alapértelmezett **Automatic** beállítás a legutóbb aktív támogatott Chrome- vagy Edge-ablakot használja, ha elérhető. Egyébként a **Default browser** szerint a Windows alapértelmezett böngészője nyílik meg. Kézzel is választhatsz a **Default browser**, **Chrome** és **Edge** közül.
+
+Több Chrome-profil esetén az **Automatic** csak akkor céloz meg egy normál profilt, ha a Windows adataiból egyértelműen azonosítható. Ha a profil bizonytalan, válassz böngészőt, és ellenőrizd a fiókot a YouTube oldalán. A program a Windows által közölt ablak- és profiladatokat használja. Nem figyeli az ablakcímeket, nem olvassa a böngészési előzményeket vagy a böngésző profilfájljait. A bejelentkezés a böngészőben marad.
+
+A főablakban a **Watch on YouTube** gomb egyetlen érvényes, támogatott YouTube-videónál jelenik meg. A mentett böngészőbeállítást követi, amely kezdetben **Automatic**. Az oldal megnyitása nem ad letöltési engedélyt.
+
+**Jóváhagyás előtt** ellenőrizd a profilt, a kérelem forrását és azonosítóját. A CLI és az MCP számára külön engedélyezheted a használatot és a leválasztást. A függő kérelem a létrehozásától számított tíz percig érvényes. A **Test connection** ellenőrzi a mentett munkamenetet. A **Reject** gombbal elutasíthatod a függő kérelmet. Jelszót, kódot, munkamenetadatot és útvonalat ne adj meg beszélgetésben, parancsban vagy naplóban.
+
+A `default` profil mindig vendégként működik. Windows 11-en a 22000-es buildtől a **Settings → Profiles → Enable Windows Hello** gombbal bekapcsolhatod a saját profil megnyitásának védelmét az asztali alkalmazásban. A CLI és az MCP engedélyei ettől függetlenek.
+
+Korhatáros videó mentéséhez nagykorúnak kell lenned és rendelkezned kell a szükséges engedélyekkel. Ha a YouTube igazolást kér, kattints a **Verify age on Google** gombra. A [Google oldalán](https://myaccount.google.com/age-verification) ugyanazt a fiókot válaszd. A CLI és az MCP az `AUTH_REQUIRED` hibánál az `error.action` mezőben adja meg a linket. Az asszisztens várja meg, amíg te befejezed az ellenőrzést. Ezután próbáld újra a letöltést, szükség esetén a **Renew** gombbal frissítsd a kapcsolatot.
+
+Az interaktív terminálban az `account approve --profile editor --request-id ID` nyitja meg a helyi ablakot. Kliensbeállításokba se írj titkokat.
 
 A tízperces határidő alatt ugyanabból a kliensből kérdezd le az állapotot 2, majd 5, később 10 másodperces időközönként. Egyszerűbb esetben várd meg a tulajdonos jelzését. Lezárt kérelemnél hagyd abba a lekérdezést. A `can_use` és a friss fiókverzió alapján dönts a folytatásról. Az engedély változásakor a régi hatókörhöz kötött munkák és eredmények elérhetetlenné válhatnak. A már lementett fájl megmarad.
 

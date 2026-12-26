@@ -52,17 +52,21 @@ class OneClickTests(unittest.TestCase):
             internal.write_bytes(b"fixture")
             folder.mkdir()
             thumb = "A"*40
-            meta = dict(version="1.5.2", source_commit="d"*40, signing=dict(certificate_thumbprint=thumb))
+            meta = dict(version="1.5.12", google_audience="testing", source_commit="d"*40,
+                        signing=dict(certificate_thumbprint=thumb))
             def compile_fake(exe,*_):
                 exe.write_bytes(b"signed test")
             def sign(_, directory, *args):
                 return dict(Thumbprint=thumb, Subject="CN=Xefande", FileSha256=setup.sha256(directory/setup.SETUP),
                             FileDigestVerified=True, CmsSignatureVerified=True, DigestAlgorithm="SHA256")
-            expected = ["fresh_install", "installed_version", "agent_guides", "repair", "local_uninstall", "user_data_preserved"]
+            expected = ["fresh_install", "installed_version", "fresh_google_signin_offline", "agent_guides",
+                        "repair", "local_uninstall", "profiles_removed", "media_preserved"]
             with (patch.object(setup, "compile_setup", compile_fake),
                   patch.object(setup, "verify_setup_install", return_value=expected)):
                 setup.build_setup(folder, internal, meta, sign, None, "")
             setup.validate_setup(folder, meta, sign)
+            with self.assertRaises(ValueError):
+                setup.validate_setup(folder, {**meta, "google_audience": "production"}, sign)
             with self.assertRaises(ValueError):
                 setup.validate_setup(folder, {**meta, "source_commit":"b"*40}, sign)
             with self.assertRaises(ValueError):
