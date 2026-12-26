@@ -4,15 +4,22 @@
 
 ### What’s new since 1.5.1
 
-Paste public videos and your own private uploads into **one download list**. The app checks which videos belong to your channel and continues past inaccessible links. Public downloads still work without signing in.
+**Google sign-in is optional.** You can download public and unlisted videos without linking a Google or YouTube account whenever YouTube allows guest access. Linking your channel is useful when you want to download your own private videos without changing who can watch them.
 
-### Save your own private videos by link
+### Two ways to download your own private videos
 
-- **Link your channel** from a personal profile under **Settings → YouTube → Continue with Google**. Confirm the channel in Chrome. You can check, reconnect or unlink it later.
-- **Check the original resolution** with **Check download** before starting an export. Save as MP4 or MKV, with the original audio or as video only. The app supports originals above 720p, respects your quality limit and never upscales.
-- **Approve private originals when prompted.** The list starts automatically after approval. The app reuses valid export permission for later downloads.
+- **Without linking an account to the app.** In YouTube Studio, open **Content → Visibility**, change your video from **Private** to **Unlisted** and save. Paste its link into the Downloader using the **default** profile. [Anyone with the link can watch and reshare an unlisted video](https://support.google.com/youtube/answer/157177?hl=en). You can switch it back to **Private** after the download.
+- **Keep the video private.** In a personal Downloader profile, choose **Settings → YouTube → Continue with Google**. In Chrome, sign in with the Google account that owns the uploading channel. Confirm the channel, paste the link and choose **Download video**. If Google asks for separate permission to export private originals, approve it to resume automatically. The app reuses that permission while it remains valid.
 
-Google may prepare an archive of all your private uploads on its servers. The app checks the video ID, channel and file size. It downloads only the requested originals it can identify and retrieve individually.
+**Download in 4K.** Choose **2160p max (4K)** to save your private video in 4K when Google provides a compatible 4K original. **Check download** shows the original resolution when available. Choose MP4 or MKV, with the original audio or as video only. The app never upscales lower-resolution videos.
+
+You can mix public links and your own private uploads in **one download list**. The app checks which videos belong to your channel and continues past inaccessible links.
+
+### Where your data goes
+
+The Downloader runs on your PC and communicates directly with Google and YouTube. **I don’t receive or store your Google sign-in details, video links, download history or videos on my servers.** The app saves profiles and job history locally. Windows protects saved account credentials for your Windows user account.
+
+Google handles sign-in and may prepare an archive of all your private uploads on its servers. The app checks the video ID, channel and file size, then downloads only the requested originals it can identify and retrieve individually. If you connect a third-party AI assistant, its own privacy policy applies to information you share with it.
 
 ### Progress, quality and fixes
 
